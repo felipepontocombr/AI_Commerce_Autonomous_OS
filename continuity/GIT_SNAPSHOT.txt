@@ -1,0 +1,154 @@
+﻿Gerado em: 2026-08-05T20:28:59.3816397-03:00
+Branch: master
+HEAD: 53df2bad51e68debcbdae4ed18151b60bf77ba83
+Tags no HEAD: 
+Remotes: 
+
+STATUS --SHORT
+ M .env.example
+ M .gitignore
+ D CONTINUITY_PROMPT_AI_COMMERCE_OS.md.txt
+ M README.md
+ M architecture/MODULE_MAP.md
+ M backend/app/api/agents_brain.py
+ M backend/app/api/products.py
+ M backend/app/api/scheduler.py
+ M backend/app/api/workflow_intelligence.py
+ M backend/app/database/connection.py
+ M backend/app/database/init_db.py
+ M backend/app/decision_loop/strategy_engine.py
+ M backend/app/main.py
+ M backend/app/models/__init__.py
+ M backend/app/models/publication_queue.py
+ M backend/app/products/product_engine.py
+ M backend/app/publication/execution_manager.py
+ M backend/app/publication/queue_engine.py
+ M backend/app/publication/scheduler_worker.py
+ M backend/app/repositories/publication_repository.py
+ M backend/app/schemas/product_schema.py
+ M backend/app/services/product_service.py
+ M backend/app/services/security_service.py
+ M backend/app/services/workflow_intelligence_service.py
+ M backend/requirements.txt
+ M docker-compose.yml
+ M docs/CONTINUITY_PROMPT.md.txt
+ M docs/ROADMAP.md
+ D print1.jpg
+?? ETAPA_6_12_1_FILE_MANIFEST.sha256
+?? ETAPA_6_12_1_RELEASE_MANIFEST.json
+?? PROMPT_MESTRE_CONTINUIDADE_AI_COMMERCE_V3.md
+?? README_CONTINUITY_FOUNDATION.md
+?? backend/alembic.ini
+?? backend/alembic/
+?? backend/app/api/creative_memory.py
+?? backend/app/api/learning.py
+?? backend/app/api/marketplace_connectors.py
+?? backend/app/api/performance_ingestion.py
+?? backend/app/api/scheduler_worker.py
+?? backend/app/collectors/
+?? backend/app/connectors/
+?? backend/app/creative/
+?? backend/app/creative_intelligence/
+?? backend/app/creative_memory/
+?? backend/app/database/migration_runner.py
+?? backend/app/intelligence/category_strategy.py
+?? backend/app/intelligence/creative_intelligence_service.py
+?? backend/app/intelligence/marketplace_scoring.py
+?? backend/app/intelligence/product_classifier.py
+?? backend/app/intelligence/product_intelligence_service.py
+?? backend/app/learning/
+?? backend/app/models/ai_decision_history.py
+?? backend/app/models/creative_performance.py
+?? backend/app/models/marketplace_connector.py
+?? backend/app/models/marketplace_live_connector.py
+?? backend/app/models/performance_ingestion.py
+?? backend/app/models/product.py
+?? backend/app/models/publication_execution.py
+?? backend/app/models/runtime_secret.py
+?? backend/app/models/workflow_execution.py
+?? backend/app/publication/scheduler_service.py
+?? backend/app/publication/status.py
+?? backend/app/repositories/ai_decision_repository.py
+?? backend/app/repositories/execution_repository.py
+?? backend/app/repositories/marketplace_connector_repository.py
+?? backend/app/repositories/performance_attribution_repository.py
+?? backend/app/repositories/performance_ingestion_repository.py
+?? backend/app/repositories/product_repository.py
+?? backend/app/repositories/runtime_secret_repository.py
+?? backend/app/repositories/workflow_execution_repository.py
+?? backend/app/schemas/creative_memory_schema.py
+?? backend/app/schemas/marketplace_connector_schema.py
+?? backend/app/schemas/performance_ingestion_schema.py
+?? backend/app/services/ai_decision_service.py
+?? backend/app/services/creative_memory_service.py
+?? backend/app/services/execution_history_service.py
+?? backend/app/services/learning_service.py
+?? backend/app/services/marketplace_connector_service.py
+?? backend/app/services/performance_attribution_service.py
+?? backend/app/services/performance_ingestion_service.py
+?? backend/app/services/runtime_secret_service.py
+?? backend/app/services/workflow_execution_service.py
+?? backend/app/workers/
+?? backend/tests/
+?? continuity/
+?? docs/ACCEPTANCE_CRITERIA.md
+?? docs/API_CONTRACT.md
+?? docs/APLICACAO_SEGURA_ETAPA_6_10.md
+?? docs/APLICACAO_SEGURA_ETAPA_6_11.md
+?? docs/APLICACAO_SEGURA_ETAPA_6_11_2.md
+?? docs/APLICACAO_SEGURA_ETAPA_6_12_1.md
+?? docs/APLICACAO_SEGURA_ETAPA_6_9_2.md
+?? docs/ARCHITECTURE_DECISIONS.md
+?? docs/BACKUP_RESTORE_RUNBOOK.md
+?? docs/CHANGELOG.md
+?? docs/CONTEXT_BUNDLE_GUIDE.md
+?? docs/CONTINUITY_ARTIFACT_NAMING.md
+?? docs/CONTINUITY_FILE_INVENTORY.md
+?? docs/CONTINUITY_PROMPT_ETAPA_6_10.md
+?? docs/CONTINUITY_PROMPT_ETAPA_6_11.md
+?? docs/CONTINUITY_PROMPT_ETAPA_6_9_1.md
+?? docs/CONTINUITY_PROMPT_ETAPA_6_9_2.md
+?? docs/DATA_DICTIONARY.md
+?? docs/DEFINITION_OF_DONE.md
+?? docs/DEPLOYMENT_STATE.md
+?? docs/ENVIRONMENT_MATRIX.md
+?? docs/ETAPA_6_10_1_CHANGE_MANIFEST.md
+?? docs/ETAPA_6_10_1_STABLE_RETRY_HASH.md
+?? docs/ETAPA_6_10_1_TEST_REPORT.md
+?? docs/ETAPA_6_10_CHANGE_MANIFEST.md
+?? docs/ETAPA_6_10_PERFORMANCE_INGESTION.md
+?? docs/ETAPA_6_10_TEST_REPORT.md
+?? docs/ETAPA_6_11_1_CHANGE_MANIFEST.md
+?? docs/ETAPA_6_11_1_HOMOLOGATION_EVIDENCE.md
+?? docs/ETAPA_6_11_1_STABLE_CONNECTOR_RETRY.md
+?? docs/ETAPA_6_11_1_TEST_REPORT.md
+?? docs/ETAPA_6_11_2_CHANGE_MANIFEST.md
+?? docs/ETAPA_6_11_2_CONTINUITY_FOUNDATION.md
+?? docs/ETAPA_6_11_2_TEST_REPORT.md
+?? docs/ETAPA_6_11_CHANGE_MANIFEST.md
+?? docs/ETAPA_6_11_MARKETPLACE_CONNECTORS.md
+?? docs/ETAPA_6_11_TEST_REPORT.md
+?? docs/ETAPA_6_12_1_CHANGE_MANIFEST.md
+?? docs/ETAPA_6_12_1_DEPENDENCY_COMPATIBILITY.md
+?? docs/ETAPA_6_12_1_ENCRYPTED_SECRET_STORE.md
+?? docs/ETAPA_6_12_1_TEST_REPORT.md
+?? docs/ETAPA_6_12_SCOPE_REVIEW_AND_APPROVAL_GATE.md
+?? docs/ETAPA_6_9_1_DATABASE_BASELINE.md
+?? docs/ETAPA_6_9_2_CHANGE_MANIFEST.md
+?? docs/ETAPA_6_9_2_PRODUCT_PERSISTENCE.md
+?? docs/ETAPA_6_9_2_TEST_REPORT.md
+?? docs/ETAPA_6_9_CREATIVE_MEMORY.md
+?? docs/EXECUTION_HISTORY.md
+?? docs/FIRST_CUSTOMER_LAUNCH_CHECKLIST.md
+?? docs/INCIDENT_RESPONSE.md
+?? docs/KNOWN_ISSUES.md
+?? docs/NEXT_SAFE_ACTION.md
+?? docs/OPERATIONS_RUNBOOK.md
+?? docs/PRODUCT_REQUIREMENTS.md
+?? docs/PROJECT_STATE.md
+?? docs/PROMPT_MESTRE_CONTINUIDADE_AI_COMMERCE_V3.md
+?? docs/RELATORIO_ANALISE_COMPLETA_ARQUIVOS_FALTANTES_AI_COMMERCE.md
+?? docs/RISK_REGISTER.md
+?? docs/ROADMAP_SAAS.md
+?? docs/SECURITY_MODEL.md
+?? scripts/

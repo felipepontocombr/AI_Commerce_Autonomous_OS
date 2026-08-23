@@ -1,0 +1,15 @@
+PS C:\Projetos\AI_Commerce_Autonomous_OS_SPRINT_220> docker compose ps
+NAME                                              IMAGE                                          COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+ai_commerce_autonomous_os_sprint_220-backend-1    ai_commerce_autonomous_os_sprint_220-backend   "uvicorn app.main:ap…"   backend    6 minutes ago   Up 6 minutes             0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+ai_commerce_autonomous_os_sprint_220-database-1   postgres:16                                    "docker-entrypoint.s…"   database   6 minutes ago   Up 6 minutes (healthy)   0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp
+PS C:\Projetos\AI_Commerce_Autonomous_OS_SPRINT_220>
+PS C:\Projetos\AI_Commerce_Autonomous_OS_SPRINT_220> docker compose logs backend --tail 100
+backend-1  | INFO:     Started server process [1]
+backend-1  | INFO:     Waiting for application startup.
+backend-1  | INFO:     Application startup complete.
+backend-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+
+What's next:
+    Filter, search, and stream logs from all your Compose services
+    in one place with Docker Desktop's Logs view. docker-desktop://dashboard/logs?appId=ai_commerce_autonomous_os_sprint_220
+PS C:\Projetos\AI_Commerce_Autonomous_OS_SPRINT_220>

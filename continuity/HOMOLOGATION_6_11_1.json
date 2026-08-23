@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-08-05T14:57:00-03:00",
+  "project": "AI_COMMERCE_AUTONOMOUS_OS_SPRINT_220",
+  "stage": "6.11.1",
+  "result": "APPROVED",
+  "evidence_source": "user_provided_powershell_logs",
+  "runtime_package": {
+    "name": "AI_Commerce_Autonomous_OS_SPRINT_220_ETAPA_6_11_1_FLAT.zip",
+    "size": 166100,
+    "sha256": "3FE4E2E6E9ECA40A003D5EE32A47BAE44EFF82F235E1BE55C4A470BD0E3C550F"
+  },
+  "api": {
+    "title": "AI Commerce Autonomous OS",
+    "version": "0.1.5"
+  },
+  "migration": "0005_marketplace_connectors",
+  "tests": {
+    "focused_marketplace_connector_tests": 10,
+    "full_suite_tests": 30,
+    "full_suite_duration_seconds": 7.347,
+    "full_suite_result": "OK",
+    "exit_code": 0
+  },
+  "account": {
+    "account_id": "mca_10765e8abcd446cbb96a3773e81766fd",
+    "external_event_id": "homolog-6111-20260805172316-d77eaf94",
+    "final_status": "DISABLED",
+    "sync_enabled": false,
+    "next_sync_at": null
+  },
+  "lineage": {
+    "sku": "TEST-692-001",
+    "workflow_run_id": "wf_afc5d8fcfea242de89507c512a98ecd1",
+    "publication_queue_id": 11,
+    "product_version": 1
+  },
+  "sync_runs": {
+    "count": 3,
+    "dry_run_id": "msr_83eb844338c6437cbf6f90e16511ebe4",
+    "accepted_run_id": "msr_72cc625b2aba4273a98ca6cbd2e54b54",
+    "duplicate_run_id": "msr_c4ccbba068df401fb44426823cabca3c"
+  },
+  "ingestion": {
+    "count": 2,
+    "accepted_ingestion_id": "ing_412151a6beef4176980fd955c4843440",
+    "duplicate_ingestion_id": "ing_354f755ca4fb4a5cb34754cab3869c05",
+    "accepted_payload_hash": "184300A4012B6AFBDA9670DC3981C4B1AB62C1C7869FC29E743128F738F06E8A",
+    "duplicate_payload_hash": "184300A4012B6AFBDA9670DC3981C4B1AB62C1C7869FC29E743128F738F06E8A",
+    "payload_hash_stable": true,
+    "duplicate_payload_mismatch": false,
+    "duplicate_links_to_original": true
+  },
+  "event_registry": {
+    "count": 1,
+    "attempt_count": 2
+  },
+  "creative_performance": {
+    "count": 1,
+    "duplicate_created": false
+  },
+  "dead_letters": {
+    "count": 0
+  },
+  "cursor": {
+    "count": 1,
+    "final_offset": 2
+  },
+  "connector_worker_active": false,
+  "final_report_on_user_environment": "backups\\homologation_6_11_1_final_20260805_175307.json",
+  "post_6_11_1_database_backup_confirmed": false
+}

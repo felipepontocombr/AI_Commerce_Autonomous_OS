@@ -1,0 +1,128 @@
+============================================================
+LAST BACKEND LOG SNAPSHOT
+============================================================
+
+Projeto:
+AI_COMMERCE_AUTONOMOUS_OS_SPRINT_220
+
+Serviço:
+backend
+
+Comando:
+docker compose logs backend --tail 50
+
+
+============================================================
+
+backend-1 | INFO:     Started server process [1]
+
+backend-1 | INFO:
+backend-1 | Waiting for application startup.
+
+backend-1 | INFO:
+backend-1 | Application startup complete.
+
+
+backend-1 | INFO:
+backend-1 | Uvicorn running on http://0.0.0.0:8000
+
+
+------------------------------------------------------------
+
+REQUESTS VALIDATED
+
+GET /openapi.json
+
+Status:
+200 OK
+
+
+GET /docs
+
+Status:
+200 OK
+
+
+GET /
+
+Status:
+200 OK
+
+
+GET /auth/status
+
+Status:
+200 OK
+
+
+------------------------------------------------------------
+
+AUTH VALIDATION TEST
+
+Endpoint:
+
+POST /auth/login
+
+
+Resultado antes da ativação:
+
+HTTP 503
+
+
+Response:
+
+{
+ "detail":
+ "Fundação SaaS de identidade está desativada por feature flag."
+}
+
+
+------------------------------------------------------------
+
+CURRENT STATE
+
+Backend:
+ONLINE
+
+
+Database:
+ONLINE
+
+
+PostgreSQL healthcheck:
+OK
+
+
+FastAPI startup:
+OK
+
+
+OpenAPI:
+OK
+
+
+Authentication:
+BLOCKED BY FEATURE FLAG
+
+
+Required next action:
+
+Adicionar no docker-compose.yml:
+
+environment:
+
+  SAAS_IDENTITY_ENABLED: "true"
+
+
+Depois executar:
+
+docker compose up -d --build
+
+ou
+
+docker compose restart backend
+
+
+============================================================
+FIM DO SNAPSHOT
+============================================================

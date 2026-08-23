@@ -1,0 +1,162 @@
+services:
+
+  database:
+    image: postgres:16
+
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: aicommerce
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d aicommerce"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  backend:
+    build:
+      context: ./backend
+
+    ports:
+      - "8000:8000"
+
+    environment:
+
+      # ===============================
+      # SaaS Identity Foundation
+      # ===============================
+      SAAS_IDENTITY_ENABLED: "true"
+      SAAS_TENANT_ISOLATION_ENABLED: "true"
+      AI_COMMERCE_MIGRATION_TARGET: "0007_identity_tenancy"
+      AI_COMMERCE_AUTH_JWT_SECRET: "${AI_COMMERCE_AUTH_JWT_SECRET:-}"
+
+
+      # ===============================
+      # Mercado Livre OAuth
+      # ===============================
+      MERCADO_LIVRE_OAUTH_ENABLED: "true"
+      MERCADO_LIVRE_OAUTH_TRANSPORT: "simulated"
+      MERCADO_LIVRE_OAUTH_REDIRECT_URIS_JSON: '["http://localhost:8000/callback"]'
+
+
+      # ===============================
+      # Secret Management
+      # ===============================
+      AI_COMMERCE_SECRET_MASTER_KEY_B64: "Un0offbhvdZTU/OzT0lRRfHjl9m4947QCoIPyDa5l8A="
+      AI_COMMERCE_SECRET_KEY_ID: "homologation-key-001"
+
+
+      # ===============================
+      # Redis / Video
+      # ===============================
+      REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
+      UGC_VIDEO_QUEUE: "${UGC_VIDEO_QUEUE:-ugc-video}"
+      UGC_VIDEO_AUTOMATION_ENABLED: "${UGC_VIDEO_AUTOMATION_ENABLED:-false}"
+
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+
+
+  connector_worker:
+    build:
+      context: ./backend
+
+    profiles: ["connectors"]
+
+    command:
+      - python
+      - -m
+      - app.workers.marketplace_sync_daemon
+
+    env_file:
+      - .env
+
+    environment:
+      MARKETPLACE_CONNECTOR_WORKER_ENABLED: "${MARKETPLACE_CONNECTOR_WORKER_ENABLED:-false}"
+      MARKETPLACE_SYNC_POLL_SECONDS: "${MARKETPLACE_SYNC_POLL_SECONDS:-60}"
+      MARKETPLACE_SYNC_BATCH_LIMIT: "${MARKETPLACE_SYNC_BATCH_LIMIT:-100}"
+      MARKETPLACE_SYNC_MAX_ACCOUNTS: "${MARKETPLACE_SYNC_MAX_ACCOUNTS:-50}"
+
+      AI_COMMERCE_MIGRATION_TARGET: "${AI_COMMERCE_MIGRATION_TARGET:-0006_marketplace_oauth}"
+
+      SAAS_TENANT_ISOLATION_ENABLED: "${SAAS_TENANT_ISOLATION_ENABLED:-false}"
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+
+  redis:
+    image: redis:7-alpine
+
+    profiles: ["video"]
+
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes"
+      ]
+
+    volumes:
+      - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+
+
+  video_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.video_worker
+
+    profiles: ["video"]
+
+    command:
+      - python
+      - -m
+      - app.workers.ugc_video_worker
+
+    env_file:
+      - .env
+
+    environment:
+      REDIS_URL: "redis://redis:6379/0"
+      UGC_VIDEO_QUEUE: "ugc-video"
+      UGC_VIDEO_OUTPUT_DIR: "/outputs"
+
+    volumes:
+      - ugc_video_outputs:/outputs
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+
+volumes:
+
+  postgres_data:
+
+  redis_data:
+
+  ugc_video_outputs:

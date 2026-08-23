@@ -1,0 +1,100 @@
+============================================================
+DOCKER COMPOSE STATUS SNAPSHOT
+Projeto: AI_COMMERCE_AUTONOMOUS_OS_SPRINT_220
+Data: 2026-08-10
+
+Comando executado:
+
+docker compose ps
+
+============================================================
+
+
+NAME
+    ai_commerce_autonomous_os_sprint_220-backend-1
+
+
+IMAGE
+    ai_commerce_autonomous_os_sprint_220-backend
+
+
+COMMAND
+    uvicorn app.main:app
+
+
+SERVICE
+    backend
+
+
+STATUS
+    Up
+
+
+PORTS
+    0.0.0.0:8000->8000/tcp
+
+
+------------------------------------------------------------
+
+
+NAME
+    ai_commerce_autonomous_os_sprint_220-database-1
+
+
+IMAGE
+    postgres:16
+
+
+COMMAND
+    docker-entrypoint.sh
+
+
+SERVICE
+    database
+
+
+STATUS
+    Up (healthy)
+
+
+PORTS
+    0.0.0.0:5433->5432/tcp
+
+
+------------------------------------------------------------
+
+
+SERVIÇOS NÃO ATIVOS:
+
+connector_worker:
+    NÃO INICIADO
+
+redis:
+    NÃO INICIADO
+
+video_worker:
+    NÃO INICIADO
+
+
+============================================================
+RESUMO OPERACIONAL
+
+Backend:
+    ATIVO
+
+PostgreSQL:
+    ATIVO
+
+Health Check Database:
+    OK
+
+Redis:
+    DESATIVADO
+
+Workers:
+    DESATIVADOS
+
+
+============================================================
+FIM DO SNAPSHOT
+============================================================

@@ -1,0 +1,84 @@
+{
+  "_snapshot": {
+    "project": "AI_COMMERCE_AUTONOMOUS_OS_SPRINT_220",
+    "service": "backend",
+    "generated_at": "2026-08-10",
+    "source": "http://localhost:8000/openapi.json",
+    "status": "AVAILABLE"
+  },
+
+  "backend": {
+    "framework": "FastAPI",
+    "server": "Uvicorn",
+    "container_service": "backend",
+    "port": 8000
+  },
+
+  "verified_endpoints": {
+    "/": {
+      "method": "GET",
+      "status": 200,
+      "verified": true
+    },
+
+    "/docs": {
+      "method": "GET",
+      "status": 200,
+      "verified": true
+    },
+
+    "/openapi.json": {
+      "method": "GET",
+      "status": 200,
+      "verified": true
+    },
+
+    "/auth/status": {
+      "method": "GET",
+      "status": 200,
+      "verified": true
+    },
+
+    "/auth/login": {
+      "method": "POST",
+      "status": "AVAILABLE",
+      "notes": [
+        "Endpoint carregado corretamente",
+        "Validação depende da feature flag SaaS Identity"
+      ]
+    }
+  },
+
+  "authentication": {
+    "module": "app.api.auth",
+    "status": "LOADED",
+
+    "implemented_features": [
+      "AuthService",
+      "IdentityRepository",
+      "InvalidCredentialsError",
+      "LoginBlockedError",
+      "HTTP error mapping"
+    ],
+
+    "pending_configuration": [
+      "SAAS_IDENTITY_ENABLED=true"
+    ]
+  },
+
+  "routes_snapshot": {
+    "identity": [
+      "/auth/status",
+      "/auth/register",
+      "/auth/login",
+      "/auth/refresh",
+      "/auth/logout"
+    ]
+  },
+
+  "environment_notes": {
+    "database": "PostgreSQL 16",
+    "redis": "not enabled in main compose profile",
+    "frontend": "not created"
+  }
+}

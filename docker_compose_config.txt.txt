@@ -1,0 +1,160 @@
+============================================================
+DOCKER COMPOSE CONFIG SNAPSHOT
+Projeto: AI_COMMERCE_AUTONOMOUS_OS_SPRINT_220
+Data: 2026-08-10
+Comando executado:
+docker compose config
+
+============================================================
+
+name: ai_commerce_autonomous_os_sprint_220
+
+services:
+
+  backend:
+    build:
+      context: ./backend
+
+    ports:
+      - "8000:8000"
+
+    environment:
+
+      MERCADO_LIVRE_OAUTH_ENABLED: "true"
+
+      MERCADO_LIVRE_OAUTH_TRANSPORT:
+        simulated
+
+      MERCADO_LIVRE_OAUTH_REDIRECT_URIS_JSON:
+        '["http://localhost:8000/callback"]'
+
+      AI_COMMERCE_SECRET_MASTER_KEY_B64:
+        "[CONFIGURADO - NÃO EXIBIR EM DOCUMENTO DE CONTINUIDADE]"
+
+      AI_COMMERCE_SECRET_KEY_ID:
+        homologation-key-001
+
+      REDIS_URL:
+        redis://redis:6379/0
+
+      UGC_VIDEO_QUEUE:
+        ugc-video
+
+      UGC_VIDEO_AUTOMATION_ENABLED:
+        false
+
+    depends_on:
+
+      database:
+        condition: service_healthy
+
+
+  database:
+
+    image:
+      postgres:16
+
+    environment:
+
+      POSTGRES_DB:
+        aicommerce
+
+      POSTGRES_PASSWORD:
+        postgres
+
+    ports:
+
+      - "5433:5432"
+
+    volumes:
+
+      - postgres_data:/var/lib/postgresql/data
+
+
+    healthcheck:
+
+      test:
+        - CMD-SHELL
+        - pg_isready -U postgres -d aicommerce
+
+      interval:
+        5s
+
+      timeout:
+        5s
+
+      retries:
+        10
+
+
+  connector_worker:
+
+    build:
+
+      context:
+        ./backend
+
+    profiles:
+
+      - connectors
+
+
+    command:
+
+      - python
+      - -m
+      - app.workers.marketplace_sync_daemon
+
+
+    environment:
+
+      MARKETPLACE_CONNECTOR_WORKER_ENABLED:
+        false
+
+      SAAS_TENANT_ISOLATION_ENABLED:
+        false
+
+
+    depends_on:
+
+      database:
+
+        condition:
+          service_healthy
+
+
+  redis:
+
+    image:
+
+      redis:7-alpine
+
+    profiles:
+
+      - video
+
+
+  video_worker:
+
+    build:
+
+      context:
+        ./backend
+
+    profiles:
+
+      - video
+
+
+volumes:
+
+  postgres_data:
+
+  redis_data:
+
+  ugc_video_outputs:
+
+
+============================================================
+FIM DO SNAPSHOT
+============================================================

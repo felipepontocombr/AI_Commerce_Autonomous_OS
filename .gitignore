@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker / runtime
+postgres_data/
+*.log
+
+# Local databases / dumps / backups
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+backups/
+
+# Coverage / test artifacts
+.coverage
+htmlcov/
+coverage.xml
+
+# Generated caches
+node_modules/

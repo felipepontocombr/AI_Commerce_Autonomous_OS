@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-08-05T14:57:00-03:00",
+  "read_order": [
+    "docs/PROMPT_MESTRE_CONTINUIDADE_AI_COMMERCE_V3.md",
+    "docs/PROJECT_STATE.md",
+    "docs/ETAPA_6_11_1_HOMOLOGATION_EVIDENCE.md",
+    "continuity/HOMOLOGATION_6_11_1.json",
+    "docs/NEXT_SAFE_ACTION.md",
+    "continuity/PROJECT_STATE.json",
+    "continuity/NEXT_SAFE_ACTION.json",
+    "continuity/LAST_COMMAND.txt",
+    "continuity/LAST_TEST_RUN.txt",
+    "continuity/DATABASE_SNAPSHOT.json",
+    "continuity/DOCKER_SNAPSHOT.txt",
+    "continuity/GIT_SNAPSHOT.txt",
+    "docs/KNOWN_ISSUES.md",
+    "docs/RISK_REGISTER.md",
+    "docs/ROADMAP_SAAS.md"
+  ],
+  "rule": "Read in order, then analyze the newest user log. Newest operational evidence overrides snapshots. Context files and reports must be selected by anchored naming rules, never by a broad wildcard."
+}

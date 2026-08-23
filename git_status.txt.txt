@@ -1,0 +1,115 @@
+============================================================
+GIT STATUS SNAPSHOT
+============================================================
+
+Projeto:
+
+AI_COMMERCE_AUTONOMOUS_OS_SPRINT_220
+
+
+Data:
+
+2026-08-10
+
+
+Comando esperado:
+
+git status
+
+
+============================================================
+
+
+BRANCH ATUAL:
+
+[A PREENCHER]
+
+
+------------------------------------------------------------
+
+
+STATUS DO REPOSITÓRIO:
+
+
+[A PREENCHER COM SAÍDA REAL DO GIT]
+
+
+Exemplo:
+
+On branch main
+
+Changes not staged for commit:
+
+    modified:
+        backend/app/api/auth.py
+
+    modified:
+        docker-compose.yml
+
+
+------------------------------------------------------------
+
+
+ÚLTIMAS ALTERAÇÕES IMPORTANTES IDENTIFICADAS:
+
+
+AUTH HARDENING
+
+Arquivos:
+
+backend/app/api/auth.py
+
+backend/app/services/auth_service.py
+
+
+Mudanças:
+
+- tratamento LoginBlockedError
+- proteção contra brute force
+- Retry-After header
+- HTTP 429
+
+
+------------------------------------------------------------
+
+
+DOCKER
+
+
+Arquivo alterado:
+
+docker-compose.yml
+
+
+Alteração pendente:
+
+Adicionar:
+
+
+environment:
+
+  SAAS_IDENTITY_ENABLED: "true"
+
+
+------------------------------------------------------------
+
+
+ARQUIVOS IMPORTANTES DO SPRINT:
+
+
+README.md
+
+CONTEXTO_SPRINT_220.md
+
+PROMPT_MESTRE_CONTINUIDADE_SPRINT_220.md
+
+docker-compose.yml
+
+backend/
+
+
+============================================================
+
+FIM DO SNAPSHOT
+
+============================================================

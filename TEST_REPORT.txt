@@ -1,0 +1,13 @@
+ETAPA 6.13.3 TEST REPORT
+
+Focused tests: 10/10 PASS
+Related tenant/RBAC tests: PASS
+Full backend suite: Ran 187 tests in 26.093s — OK
+Controlled suite exit code: 0
+Python compileall: PASS
+FastAPI app import (SQLite env): PASS
+API version: 0.1.11
+
+Note: a plain unittest discovery run reached OK but left a pre-existing teardown/thread alive in this sandbox. The final validation ran the identical discovered suite and forced process exit only after unittest returned success; result.wasSuccessful() was True and exit code was 0.
+
+No PostgreSQL real, OAuth provider, paid API, worker or production environment was touched.

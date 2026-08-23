@@ -1,0 +1,55 @@
+﻿{
+    "schema_version":  3,
+    "generated_at":  "2026-08-05T23:28:59.0122666Z",
+    "action_id":  "NEXT-REVIEW-ETAPA-6-12-2",
+    "status":  "PENDING_HUMAN_APPROVAL",
+    "immediate_action":  "Review and approve the ETAPA 6.12.2 OAuth Lifecycle implementation package before any runtime application.",
+    "confirmed_state":  [
+                            "ETAPA 6.12.1 homologated",
+                            "API is 0.1.6",
+                            "migration is 0006_marketplace_oauth",
+                            "46 automated tests passed",
+                            "PostgreSQL contains 16 tables",
+                            "secret store homologation record is DELETED",
+                            "post-6.12.1 PostgreSQL backup created and validated",
+                            "prior backups preserved",
+                            "OAuth and live marketplace HTTP remain disabled",
+                            "connector_worker remains stopped"
+                        ],
+    "proposed_scope":  [
+                           "OAuth session state lifecycle",
+                           "PKCE verifier storage through secret://",
+                           "authorization start and callback contracts",
+                           "token bundle encrypted through runtime secret store",
+                           "atomic token rotation",
+                           "disconnect and reauthorization states",
+                           "simulated HTTP transport only",
+                           "no real credentials",
+                           "no live marketplace HTTP",
+                           "no worker activation"
+                       ],
+    "required_before_execution":  [
+                                      "dependency and compatibility review",
+                                      "security review",
+                                      "test and acceptance plan",
+                                      "package manifest and SHA-256",
+                                      "explicit human approval",
+                                      "safe application checkpoint"
+                                  ],
+    "forbidden":  [
+                      "real credentials",
+                      "live token exchange",
+                      "live marketplace HTTP",
+                      "starting connector_worker",
+                      "publishing products",
+                      "orders or sales ingestion",
+                      "webhooks",
+                      "docker compose down -v",
+                      "docker volume prune",
+                      "docker volume rm",
+                      "DROP",
+                      "TRUNCATE",
+                      "DELETE",
+                      "deleting or replacing prior backups"
+                  ]
+}

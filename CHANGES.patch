@@ -1,0 +1,1841 @@
+--- /mnt/data/current_6_13_2/.env.example	2026-08-07 23:07:20.412345843 +0000
++++ /mnt/data/current_6_13_3/.env.example	2026-08-07 23:14:28.236165425 +0000
+@@ -81,3 +81,8 @@
+ MARKETPLACE_SYNC_BATCH_LIMIT=100
+ MARKETPLACE_SYNC_MAX_ACCOUNTS=50
+ 
++
++# SaaS invitations / organization switching (ETAPA 6.13.3)
++# Migration 0009 remains opt-in. Keep safe migration target unchanged until homologation.
++SAAS_INVITATION_TTL_HOURS=72
++SAAS_INVITATION_MANUAL_DELIVERY_ENABLED=false
+
+--- /dev/null	2026-08-07 23:06:28.801122690 +0000
++++ /mnt/data/current_6_13_3/backend/alembic/versions/0009_invitations_org_switching.py	2026-08-07 23:09:22.945122690 +0000
+@@ -0,0 +1,112 @@
++"""Add organization invitations and per-session organization context.
++
++Revision ID: 0009_invitations_org_switching
++Revises: 0008_tenant_scope_columns
++
++Strictly additive migration. No existing commerce, OAuth or tenant-owned row is
++modified. Existing sessions remain valid and fall back to the user's primary
++active organization until a session context is explicitly stored.
++"""
++
++from alembic import op
++import sqlalchemy as sa
++
++
++revision = "0009_invitations_org_switching"
++down_revision = "0008_tenant_scope_columns"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    op.create_table(
++        "organization_invitations",
++        sa.Column("id", sa.Integer(), nullable=False),
++        sa.Column("invitation_id", sa.String(length=128), nullable=False),
++        sa.Column("organization_id", sa.String(length=128), nullable=False),
++        sa.Column("email", sa.String(length=320), nullable=False),
++        sa.Column("role", sa.String(length=32), nullable=False, server_default="MEMBER"),
++        sa.Column("token_hash", sa.String(length=128), nullable=False),
++        sa.Column("status", sa.String(length=32), nullable=False, server_default="PENDING"),
++        sa.Column("invited_by_user_id", sa.String(length=128), nullable=False),
++        sa.Column("accepted_by_user_id", sa.String(length=128), nullable=True),
++        sa.Column("expires_at", sa.DateTime(), nullable=False),
++        sa.Column("accepted_at", sa.DateTime(), nullable=True),
++        sa.Column("revoked_at", sa.DateTime(), nullable=True),
++        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
++        sa.Column("updated_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
++        sa.CheckConstraint(
++            "role IN ('ADMIN', 'MEMBER')",
++            name="ck_organization_invitations_role",
++        ),
++        sa.CheckConstraint(
++            "status IN ('PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED')",
++            name="ck_organization_invitations_status",
++        ),
++        sa.ForeignKeyConstraint(
++            ["organization_id"],
++            ["organizations.organization_id"],
++        ),
++        sa.ForeignKeyConstraint(["invited_by_user_id"], ["users.user_id"]),
++        sa.ForeignKeyConstraint(["accepted_by_user_id"], ["users.user_id"]),
++        sa.PrimaryKeyConstraint("id"),
++    )
++    op.create_index(
++        "uq_organization_invitations_invitation_id",
++        "organization_invitations",
++        ["invitation_id"],
++        unique=True,
++    )
++    op.create_index(
++        "uq_organization_invitations_token_hash",
++        "organization_invitations",
++        ["token_hash"],
++        unique=True,
++    )
++    op.create_index(
++        "ix_organization_invitations_org_email",
++        "organization_invitations",
++        ["organization_id", "email"],
++        unique=False,
++    )
++    op.create_index(
++        "ix_organization_invitations_status_expires",
++        "organization_invitations",
++        ["status", "expires_at"],
++        unique=False,
++    )
++
++    op.create_table(
++        "session_organization_contexts",
++        sa.Column("id", sa.Integer(), nullable=False),
++        sa.Column("session_id", sa.String(length=128), nullable=False),
++        sa.Column("user_id", sa.String(length=128), nullable=False),
++        sa.Column("organization_id", sa.String(length=128), nullable=False),
++        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
++        sa.Column("updated_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
++        sa.ForeignKeyConstraint(["session_id"], ["user_sessions.session_id"]),
++        sa.ForeignKeyConstraint(["user_id"], ["users.user_id"]),
++        sa.ForeignKeyConstraint(
++            ["organization_id"],
++            ["organizations.organization_id"],
++        ),
++        sa.PrimaryKeyConstraint("id"),
++    )
++    op.create_index(
++        "uq_session_organization_contexts_session_id",
++        "session_organization_contexts",
++        ["session_id"],
++        unique=True,
++    )
++    op.create_index(
++        "ix_session_organization_contexts_user_org",
++        "session_organization_contexts",
++        ["user_id", "organization_id"],
++        unique=False,
++    )
++
++
++def downgrade() -> None:
++    raise RuntimeError(
++        "Destructive downgrade is disabled. Restore a verified backup instead."
++    )
+
+--- /mnt/data/current_6_13_2/backend/app/api/auth.py	2026-08-07 23:07:20.410674710 +0000
++++ /mnt/data/current_6_13_3/backend/app/api/auth.py	2026-08-07 23:13:17.023678278 +0000
+@@ -5,17 +5,24 @@
+ from fastapi.security import HTTPBearer
+ 
+ from app.repositories.identity_repository import IdentityConflictError
++from app.schemas.identity_schema import InvitationAcceptExistingRequest
++from app.schemas.identity_schema import InvitationAcceptNewUserRequest
++from app.schemas.identity_schema import InvitationCreateRequest
+ from app.schemas.identity_schema import LoginRequest
+ from app.schemas.identity_schema import MemberUpdateRequest
++from app.schemas.identity_schema import OrganizationSwitchRequest
+ from app.schemas.identity_schema import RefreshRequest
+ from app.schemas.identity_schema import RegisterRequest
+ from app.services.auth_service import AuthConfigurationError
++from app.services.auth_service import CollaborationSchemaUnavailable
+ from app.services.auth_service import AuthService
+ from app.services.auth_service import IdentityFeatureDisabled
+ from app.services.auth_service import IdentitySchemaUnavailable
+ from app.services.auth_service import InvalidCredentialsError
++from app.services.auth_service import InvalidInvitationError
+ from app.services.auth_service import InvalidSessionError
+ from app.services.auth_service import identity_runtime_status
++from app.services.onboarding_service import OnboardingService
+ from app.tenancy.rbac import Permission
+ from app.tenancy.rbac import assert_role_permission
+ 
+@@ -31,6 +38,12 @@
+         return HTTPException(status_code=503, detail=str(error))
+     if isinstance(error, IdentitySchemaUnavailable):
+         return HTTPException(status_code=503, detail=str(error))
++    if isinstance(error, CollaborationSchemaUnavailable):
++        return HTTPException(status_code=503, detail=str(error))
++    if isinstance(error, InvalidInvitationError):
++        return HTTPException(status_code=400, detail=str(error))
++    if isinstance(error, PermissionError):
++        return HTTPException(status_code=403, detail=str(error))
+     if isinstance(error, IdentityConflictError):
+         return HTTPException(status_code=409, detail=str(error))
+     if isinstance(error, (InvalidCredentialsError, InvalidSessionError)):
+@@ -110,6 +123,82 @@
+     return identity
+ 
+ 
++@router.get("/organizations")
++def list_organizations(
++    identity=Depends(get_current_identity),
++    service: AuthService = Depends(get_auth_service),
++):
++    try:
++        organizations = service.list_organizations(identity["user"]["user_id"])
++        return {"total": len(organizations), "organizations": organizations}
++    except Exception as error:
++        raise _http_error(error) from error
++
++
++@router.post("/organizations/switch")
++def switch_organization(
++    data: OrganizationSwitchRequest,
++    identity=Depends(get_current_identity),
++    service: AuthService = Depends(get_auth_service),
++):
++    try:
++        return service.switch_organization(
++            user_id=identity["user"]["user_id"],
++            session_id=identity["session_id"],
++            organization_id=data.organization_id,
++        )
++    except Exception as error:
++        raise _http_error(error) from error
++
++
++@router.get("/auth/invitations/{token}")
++def preview_invitation(
++    token: str,
++    service: AuthService = Depends(get_auth_service),
++):
++    try:
++        return service.preview_invitation(token)
++    except Exception as error:
++        raise _http_error(error) from error
++
++
++@router.post("/auth/invitations/accept-new-user")
++def accept_invitation_new_user(
++    data: InvitationAcceptNewUserRequest,
++    service: AuthService = Depends(get_auth_service),
++):
++    try:
++        return service.accept_invitation_new_user(
++            token=data.token,
++            full_name=data.full_name,
++            password=data.password,
++        )
++    except Exception as error:
++        raise _http_error(error) from error
++
++
++@router.post("/auth/invitations/accept-existing")
++def accept_invitation_existing(
++    data: InvitationAcceptExistingRequest,
++    identity=Depends(get_current_identity),
++    service: AuthService = Depends(get_auth_service),
++):
++    try:
++        return service.accept_invitation_existing_user(
++            token=data.token,
++            user_id=identity["user"]["user_id"],
++            session_id=identity["session_id"],
++        )
++    except Exception as error:
++        raise _http_error(error) from error
++
++
++@router.get("/onboarding/status")
++def onboarding_status(identity=Depends(get_current_identity)):
++    service = OnboardingService()
++    return service.snapshot(identity["organization"]["organization_id"] )
++
++
+ @router.get("/organizations/current")
+ def current_organization(identity=Depends(get_current_identity)):
+     return {
+@@ -132,6 +221,62 @@
+     except Exception as error:
+         raise _http_error(error) from error
+ 
++
++@router.post("/organizations/current/invitations")
++def create_current_invitation(
++    data: InvitationCreateRequest,
++    identity=Depends(get_current_identity),
++    service: AuthService = Depends(get_auth_service),
++):
++    assert_role_permission(identity["role"], Permission.INVITATIONS_MANAGE)
++    try:
++        return {
++            "invitation": service.create_invitation(
++                organization_id=identity["organization"]["organization_id"],
++                invited_by_user_id=identity["user"]["user_id"],
++                actor_role=identity["role"],
++                email=str(data.email),
++                role=data.role,
++            )
++        }
++    except Exception as error:
++        raise _http_error(error) from error
++
++
++@router.get("/organizations/current/invitations")
++def list_current_invitations(
++    identity=Depends(get_current_identity),
++    service: AuthService = Depends(get_auth_service),
++):
++    assert_role_permission(identity["role"], Permission.INVITATIONS_MANAGE)
++    try:
++        invitations = service.list_invitations(
++            identity["organization"]["organization_id"]
++        )
++        return {"total": len(invitations), "invitations": invitations}
++    except Exception as error:
++        raise _http_error(error) from error
++
++
++@router.delete("/organizations/current/invitations/{invitation_id}")
++def revoke_current_invitation(
++    invitation_id: str,
++    identity=Depends(get_current_identity),
++    service: AuthService = Depends(get_auth_service),
++):
++    assert_role_permission(identity["role"], Permission.INVITATIONS_MANAGE)
++    try:
++        return {
++            "invitation": service.revoke_invitation(
++                identity["organization"]["organization_id"],
++                invitation_id,
++            )
++        }
++    except KeyError as error:
++        raise HTTPException(status_code=404, detail=str(error).strip("'")) from error
++    except Exception as error:
++        raise _http_error(error) from error
++
+ 
+ @router.patch("/organizations/current/members/{member_id}")
+ def update_current_organization_member(
+
+--- /mnt/data/current_6_13_2/backend/app/database/migration_runner.py	2026-08-07 23:07:20.402179638 +0000
++++ /mnt/data/current_6_13_3/backend/app/database/migration_runner.py	2026-08-07 23:10:21.778789223 +0000
+@@ -30,11 +30,12 @@
+ LIVE_CONNECTOR_SECURITY_REVISION = "0006_marketplace_oauth"
+ IDENTITY_TENANCY_REVISION = "0007_identity_tenancy"
+ TENANT_SCOPE_REVISION = "0008_tenant_scope_columns"
++INVITATIONS_SWITCHING_REVISION = "0009_invitations_org_switching"
+ # Safety default intentionally remains the last homologated database revision.
+-# 0007/0008 are only applied when explicitly selected through target_revision or
++# 0007/0008/0009 are only applied when explicitly selected through target_revision or
+ # AI_COMMERCE_MIGRATION_TARGET.
+ HEAD_REVISION = LIVE_CONNECTOR_SECURITY_REVISION
+-CODE_HEAD_REVISION = TENANT_SCOPE_REVISION
++CODE_HEAD_REVISION = INVITATIONS_SWITCHING_REVISION
+ ALEMBIC_VERSION_TABLE = "alembic_version"
+ POSTGRES_MIGRATION_LOCK_KEY = 2206910
+ 
+@@ -59,6 +60,8 @@
+ USER_SESSION_TABLE = "user_sessions"
+ ORGANIZATION_TABLE = "organizations"
+ ORGANIZATION_MEMBER_TABLE = "organization_members"
++ORGANIZATION_INVITATION_TABLE = "organization_invitations"
++SESSION_ORGANIZATION_CONTEXT_TABLE = "session_organization_contexts"
+ 
+ BASELINE_EXPECTED_COLUMNS = {
+     "ai_decision_history": {
+@@ -408,7 +411,19 @@
+     for table_name, columns in IDENTITY_CODE_EXPECTED_COLUMNS.items()
+ }
+ 
+-CODE_HEAD_EXPECTED_COLUMNS = TENANT_SCOPE_EXPECTED_COLUMNS
++INVITATIONS_SWITCHING_EXPECTED_COLUMNS = {
++    **TENANT_SCOPE_EXPECTED_COLUMNS,
++    ORGANIZATION_INVITATION_TABLE: {
++        "id", "invitation_id", "organization_id", "email", "role", "token_hash",
++        "status", "invited_by_user_id", "accepted_by_user_id", "expires_at",
++        "accepted_at", "revoked_at", "created_at", "updated_at",
++    },
++    SESSION_ORGANIZATION_CONTEXT_TABLE: {
++        "id", "session_id", "user_id", "organization_id", "created_at", "updated_at",
++    },
++}
++
++CODE_HEAD_EXPECTED_COLUMNS = INVITATIONS_SWITCHING_EXPECTED_COLUMNS
+ 
+ MANAGED_TABLES = set(CODE_HEAD_EXPECTED_COLUMNS)
+ 
+@@ -590,11 +605,19 @@
+     )
+ 
+ 
++def _has_invitations_switching_signals(connection: Connection) -> bool:
++    tables = _table_names(connection)
++    return bool(
++        tables & {ORGANIZATION_INVITATION_TABLE, SESSION_ORGANIZATION_CONTEXT_TABLE}
++    )
++
++
+ def _validate_target_revision(target_revision: str) -> str:
+     allowed = {
+         LIVE_CONNECTOR_SECURITY_REVISION,
+         IDENTITY_TENANCY_REVISION,
+         TENANT_SCOPE_REVISION,
++        INVITATIONS_SWITCHING_REVISION,
+     }
+     if target_revision not in allowed:
+         raise DatabaseMigrationSafetyError(
+@@ -604,8 +627,10 @@
+ 
+ 
+ def _schema_for_revision(revision: str) -> dict[str, set[str]]:
++    if revision == INVITATIONS_SWITCHING_REVISION:
++        return INVITATIONS_SWITCHING_EXPECTED_COLUMNS
+     if revision == TENANT_SCOPE_REVISION:
+-        return CODE_HEAD_EXPECTED_COLUMNS
++        return TENANT_SCOPE_EXPECTED_COLUMNS
+     if revision == IDENTITY_TENANCY_REVISION:
+         return IDENTITY_CODE_EXPECTED_COLUMNS
+     return HEAD_EXPECTED_COLUMNS
+@@ -624,6 +649,7 @@
+             LIVE_CONNECTOR_SECURITY_REVISION: 6,
+             IDENTITY_TENANCY_REVISION: 7,
+             TENANT_SCOPE_REVISION: 8,
++            INVITATIONS_SWITCHING_REVISION: 9,
+         }
+         if (
+             current in revision_rank
+@@ -652,6 +678,7 @@
+ 
+     _validate_schema(connection, BASELINE_EXPECTED_COLUMNS)
+     creative_present = CREATIVE_MEMORY_TABLE in tables
++    invitations_switching_signals = _has_invitations_switching_signals(connection)
+     tenant_scope_signals = _has_tenant_scope_signals(connection)
+     identity_signals = _has_identity_tenancy_signals(connection)
+     live_security_signals = _has_live_connector_security_signals(connection)
+@@ -659,27 +686,37 @@
+     performance_signals = _has_performance_attribution_signals(connection)
+     persistence_signals = _has_product_persistence_signals(connection)
+ 
++    if invitations_switching_signals:
++        _validate_schema(connection, INVITATIONS_SWITCHING_EXPECTED_COLUMNS)
++        command.stamp(config, INVITATIONS_SWITCHING_REVISION)
++        connection.commit()
++        return "adopted_complete_invitations_switching_schema"
++
+     if tenant_scope_signals:
+-        _validate_schema(connection, CODE_HEAD_EXPECTED_COLUMNS)
++        _validate_schema(connection, TENANT_SCOPE_EXPECTED_COLUMNS)
+         command.stamp(config, TENANT_SCOPE_REVISION)
+         connection.commit()
++        if target_revision == INVITATIONS_SWITCHING_REVISION:
++            command.upgrade(config, target_revision)
++            connection.commit()
++            return "adopted_tenant_scope_and_added_invitations_switching"
+         return "adopted_complete_tenant_scope_schema"
+ 
+     if identity_signals:
+         _validate_schema(connection, IDENTITY_CODE_EXPECTED_COLUMNS)
+         command.stamp(config, IDENTITY_TENANCY_REVISION)
+         connection.commit()
+-        if target_revision == TENANT_SCOPE_REVISION:
++        if target_revision in {TENANT_SCOPE_REVISION, INVITATIONS_SWITCHING_REVISION}:
+             command.upgrade(config, target_revision)
+             connection.commit()
+-            return "adopted_identity_tenancy_and_added_tenant_scope"
++            return "adopted_identity_tenancy_and_completed_target"
+         return "adopted_complete_identity_tenancy_schema"
+ 
+     if live_security_signals:
+         _validate_schema(connection, HEAD_EXPECTED_COLUMNS)
+         command.stamp(config, LIVE_CONNECTOR_SECURITY_REVISION)
+         connection.commit()
+-        if target_revision in {IDENTITY_TENANCY_REVISION, TENANT_SCOPE_REVISION}:
++        if target_revision in {IDENTITY_TENANCY_REVISION, TENANT_SCOPE_REVISION, INVITATIONS_SWITCHING_REVISION}:
+             command.upgrade(config, target_revision)
+             connection.commit()
+             return "adopted_live_security_and_completed_target"
+@@ -764,6 +801,7 @@
+                 LIVE_CONNECTOR_SECURITY_REVISION,
+                 IDENTITY_TENANCY_REVISION,
+                 TENANT_SCOPE_REVISION,
++                INVITATIONS_SWITCHING_REVISION,
+             }:
+                 raise DatabaseMigrationSafetyError(
+                     "Unexpected Alembic revision after migration: " + str(revision)
+@@ -771,11 +809,12 @@
+ 
+             _validate_schema(connection, _schema_for_revision(revision))
+ 
+-            if selected_target in {IDENTITY_TENANCY_REVISION, TENANT_SCOPE_REVISION}:
++            if selected_target in {IDENTITY_TENANCY_REVISION, TENANT_SCOPE_REVISION, INVITATIONS_SWITCHING_REVISION}:
+                 revision_rank = {
+                     LIVE_CONNECTOR_SECURITY_REVISION: 6,
+                     IDENTITY_TENANCY_REVISION: 7,
+                     TENANT_SCOPE_REVISION: 8,
++                    INVITATIONS_SWITCHING_REVISION: 9,
+                 }
+                 if revision_rank.get(revision, 0) < revision_rank[selected_target]:
+                     raise DatabaseMigrationSafetyError(
+
+--- /mnt/data/current_6_13_2/backend/app/main.py	2026-08-07 23:07:20.409870480 +0000
++++ /mnt/data/current_6_13_3/backend/app/main.py	2026-08-07 23:14:28.235950381 +0000
+@@ -44,7 +44,7 @@
+ 
+ app = FastAPI(
+     title="AI Commerce Autonomous OS",
+-    version="0.1.10",
++    version="0.1.11",
+     lifespan=lifespan,
+ )
+ 
+@@ -83,5 +83,5 @@
+         "system": "AI Commerce Autonomous Universal Intelligence OS",
+         "status": "running",
+         "module": "AI Agent Core Engine",
+-        "sprint": "220.1.10",
++        "sprint": "220.1.11",
+     }
+
+--- /mnt/data/current_6_13_2/backend/app/models/__init__.py	2026-08-07 23:07:20.398204555 +0000
++++ /mnt/data/current_6_13_3/backend/app/models/__init__.py	2026-08-07 23:09:42.256778828 +0000
+@@ -1,7 +1,9 @@
+ from app.models.ai_decision_history import AIDecisionHistoryModel
++from app.models.identity import OrganizationInvitationModel
+ from app.models.identity import OrganizationMemberModel
+ from app.models.identity import OrganizationModel
+ from app.models.identity import UserModel
++from app.models.identity import SessionOrganizationContextModel
+ from app.models.identity import UserSessionModel
+ from app.models.creative_performance import CreativePerformanceModel
+ from app.models.marketplace_connector import MarketplaceConnectorAccountModel
+@@ -24,6 +26,8 @@
+     "UserSessionModel",
+     "OrganizationModel",
+     "OrganizationMemberModel",
++    "OrganizationInvitationModel",
++    "SessionOrganizationContextModel",
+     "CreativePerformanceModel",
+     "MarketplaceConnectorAccountModel",
+     "MarketplaceSyncCursorModel",
+
+--- /mnt/data/current_6_13_2/backend/app/models/identity.py	2026-08-07 23:07:20.398013720 +0000
++++ /mnt/data/current_6_13_3/backend/app/models/identity.py	2026-08-07 23:09:32.665122690 +0000
+@@ -105,3 +105,52 @@
+     revoked_at = Column(DateTime)
+     created_at = Column(DateTime, nullable=False, server_default=func.now())
+     updated_at = Column(DateTime, nullable=False, server_default=func.now())
++
++
++class OrganizationInvitationModel(Base):
++    __tablename__ = "organization_invitations"
++    __table_args__ = (
++        Index("uq_organization_invitations_invitation_id", "invitation_id", unique=True),
++        Index("uq_organization_invitations_token_hash", "token_hash", unique=True),
++        Index("ix_organization_invitations_org_email", "organization_id", "email"),
++        Index("ix_organization_invitations_status_expires", "status", "expires_at"),
++        CheckConstraint("role IN ('ADMIN', 'MEMBER')", name="ck_organization_invitations_role"),
++        CheckConstraint(
++            "status IN ('PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED')",
++            name="ck_organization_invitations_status",
++        ),
++    )
++
++    id = Column(Integer, primary_key=True)
++    invitation_id = Column(String(128), nullable=False)
++    organization_id = Column(
++        String(128), ForeignKey("organizations.organization_id"), nullable=False
++    )
++    email = Column(String(320), nullable=False)
++    role = Column(String(32), nullable=False, default="MEMBER", server_default="MEMBER")
++    token_hash = Column(String(128), nullable=False)
++    status = Column(String(32), nullable=False, default="PENDING", server_default="PENDING")
++    invited_by_user_id = Column(String(128), ForeignKey("users.user_id"), nullable=False)
++    accepted_by_user_id = Column(String(128), ForeignKey("users.user_id"))
++    expires_at = Column(DateTime, nullable=False)
++    accepted_at = Column(DateTime)
++    revoked_at = Column(DateTime)
++    created_at = Column(DateTime, nullable=False, server_default=func.now())
++    updated_at = Column(DateTime, nullable=False, server_default=func.now())
++
++
++class SessionOrganizationContextModel(Base):
++    __tablename__ = "session_organization_contexts"
++    __table_args__ = (
++        Index("uq_session_organization_contexts_session_id", "session_id", unique=True),
++        Index("ix_session_organization_contexts_user_org", "user_id", "organization_id"),
++    )
++
++    id = Column(Integer, primary_key=True)
++    session_id = Column(String(128), ForeignKey("user_sessions.session_id"), nullable=False)
++    user_id = Column(String(128), ForeignKey("users.user_id"), nullable=False)
++    organization_id = Column(
++        String(128), ForeignKey("organizations.organization_id"), nullable=False
++    )
++    created_at = Column(DateTime, nullable=False, server_default=func.now())
++    updated_at = Column(DateTime, nullable=False, server_default=func.now())
+
+--- /mnt/data/current_6_13_2/backend/app/repositories/identity_repository.py	2026-08-07 23:07:20.411776819 +0000
++++ /mnt/data/current_6_13_3/backend/app/repositories/identity_repository.py	2026-08-07 23:11:33.823331976 +0000
+@@ -5,9 +5,11 @@
+ from sqlalchemy.exc import IntegrityError
+ 
+ from app.database.connection import SessionLocal
++from app.models.identity import OrganizationInvitationModel
+ from app.models.identity import OrganizationMemberModel
+ from app.models.identity import OrganizationModel
+ from app.models.identity import UserModel
++from app.models.identity import SessionOrganizationContextModel
+ from app.models.identity import UserSessionModel
+ 
+ 
+@@ -104,6 +106,18 @@
+         finally:
+             db.close()
+ 
++    def get_organization(self, organization_id):
++        db = self.session_factory()
++        try:
++            record = (
++                db.query(OrganizationModel)
++                .filter(OrganizationModel.organization_id == organization_id)
++                .one_or_none()
++            )
++            return self._organization(record)
++        finally:
++            db.close()
++
+     def create_user_with_organization(
+         self,
+         *,
+@@ -361,6 +375,384 @@
+             db.commit()
+             return True
+         except Exception:
++            db.rollback()
++            raise
++        finally:
++            db.close()
++
++
++    def collaboration_schema_ready(self):
++        db = self.session_factory()
++        try:
++            tables = set(inspect(db.get_bind()).get_table_names())
++            return {
++                "organization_invitations",
++                "session_organization_contexts",
++            }.issubset(tables)
++        finally:
++            db.close()
++
++    def get_membership(self, user_id, organization_id):
++        db = self.session_factory()
++        try:
++            member = (
++                db.query(OrganizationMemberModel)
++                .filter(
++                    OrganizationMemberModel.user_id == user_id,
++                    OrganizationMemberModel.organization_id == organization_id,
++                )
++                .one_or_none()
++            )
++            if member is None:
++                return None
++            organization = (
++                db.query(OrganizationModel)
++                .filter(OrganizationModel.organization_id == organization_id)
++                .one_or_none()
++            )
++            return {
++                "membership": self._member(member),
++                "organization": self._organization(organization),
++            }
++        finally:
++            db.close()
++
++    def list_user_memberships(self, user_id):
++        db = self.session_factory()
++        try:
++            rows = (
++                db.query(OrganizationMemberModel, OrganizationModel)
++                .join(
++                    OrganizationModel,
++                    OrganizationModel.organization_id == OrganizationMemberModel.organization_id,
++                )
++                .filter(OrganizationMemberModel.user_id == user_id)
++                .order_by(OrganizationMemberModel.id.asc())
++                .all()
++            )
++            return [
++                {
++                    "membership": self._member(member),
++                    "organization": self._organization(organization),
++                }
++                for member, organization in rows
++            ]
++        finally:
++            db.close()
++
++    @staticmethod
++    def _invitation(record):
++        if record is None:
++            return None
++        return {
++            "invitation_id": record.invitation_id,
++            "organization_id": record.organization_id,
++            "email": record.email,
++            "role": record.role,
++            "token_hash": record.token_hash,
++            "status": record.status,
++            "invited_by_user_id": record.invited_by_user_id,
++            "accepted_by_user_id": record.accepted_by_user_id,
++            "expires_at": record.expires_at,
++            "accepted_at": record.accepted_at,
++            "revoked_at": record.revoked_at,
++            "created_at": record.created_at,
++            "updated_at": record.updated_at,
++        }
++
++    def create_invitation(
++        self,
++        *,
++        organization_id,
++        email,
++        role,
++        token_hash,
++        invited_by_user_id,
++        expires_at,
++        now,
++    ):
++        db = self.session_factory()
++        try:
++            duplicate = (
++                db.query(OrganizationInvitationModel)
++                .filter(
++                    OrganizationInvitationModel.organization_id == organization_id,
++                    OrganizationInvitationModel.email == email,
++                    OrganizationInvitationModel.status == "PENDING",
++                    OrganizationInvitationModel.expires_at > now,
++                )
++                .first()
++            )
++            if duplicate is not None:
++                raise IdentityConflictError("Já existe convite pendente para este email.")
++
++            record = OrganizationInvitationModel(
++                invitation_id=f"inv_{uuid.uuid4().hex}",
++                organization_id=organization_id,
++                email=email,
++                role=role,
++                token_hash=token_hash,
++                status="PENDING",
++                invited_by_user_id=invited_by_user_id,
++                expires_at=expires_at,
++                created_at=now,
++                updated_at=now,
++            )
++            db.add(record)
++            db.commit()
++            db.refresh(record)
++            return self._invitation(record)
++        except IntegrityError as error:
++            db.rollback()
++            raise IdentityConflictError("Convite duplicado ou inválido.") from error
++        except Exception:
++            db.rollback()
++            raise
++        finally:
++            db.close()
++
++    def get_invitation_by_token_hash(self, token_hash):
++        db = self.session_factory()
++        try:
++            record = (
++                db.query(OrganizationInvitationModel)
++                .filter(OrganizationInvitationModel.token_hash == token_hash)
++                .one_or_none()
++            )
++            return self._invitation(record)
++        finally:
++            db.close()
++
++    def list_invitations(self, organization_id):
++        db = self.session_factory()
++        try:
++            rows = (
++                db.query(OrganizationInvitationModel)
++                .filter(OrganizationInvitationModel.organization_id == organization_id)
++                .order_by(OrganizationInvitationModel.id.desc())
++                .all()
++            )
++            return [self._invitation(row) for row in rows]
++        finally:
++            db.close()
++
++    def revoke_invitation(self, organization_id, invitation_id, now):
++        db = self.session_factory()
++        try:
++            record = (
++                db.query(OrganizationInvitationModel)
++                .filter(
++                    OrganizationInvitationModel.organization_id == organization_id,
++                    OrganizationInvitationModel.invitation_id == invitation_id,
++                )
++                .one_or_none()
++            )
++            if record is None:
++                return None
++            if record.status != "PENDING":
++                return self._invitation(record)
++            record.status = "REVOKED"
++            record.revoked_at = now
++            record.updated_at = now
++            db.commit()
++            db.refresh(record)
++            return self._invitation(record)
++        except Exception:
++            db.rollback()
++            raise
++        finally:
++            db.close()
++
++    def expire_invitation(self, invitation_id, now):
++        db = self.session_factory()
++        try:
++            record = (
++                db.query(OrganizationInvitationModel)
++                .filter(OrganizationInvitationModel.invitation_id == invitation_id)
++                .one_or_none()
++            )
++            if record is None:
++                return None
++            if record.status == "PENDING":
++                record.status = "EXPIRED"
++                record.updated_at = now
++                db.commit()
++                db.refresh(record)
++            return self._invitation(record)
++        except Exception:
++            db.rollback()
++            raise
++        finally:
++            db.close()
++
++    def accept_invitation_existing_user(self, *, invitation_id, user_id, now):
++        db = self.session_factory()
++        try:
++            invitation = (
++                db.query(OrganizationInvitationModel)
++                .filter(OrganizationInvitationModel.invitation_id == invitation_id)
++                .with_for_update()
++                .one_or_none()
++            )
++            if invitation is None or invitation.status != "PENDING" or invitation.expires_at <= now:
++                return None
++            existing = (
++                db.query(OrganizationMemberModel)
++                .filter(
++                    OrganizationMemberModel.organization_id == invitation.organization_id,
++                    OrganizationMemberModel.user_id == user_id,
++                )
++                .one_or_none()
++            )
++            if existing is None:
++                existing = OrganizationMemberModel(
++                    member_id=f"mem_{uuid.uuid4().hex}",
++                    organization_id=invitation.organization_id,
++                    user_id=user_id,
++                    role=invitation.role,
++                    status="ACTIVE",
++                    created_at=now,
++                    updated_at=now,
++                )
++                db.add(existing)
++            else:
++                existing.role = invitation.role
++                existing.status = "ACTIVE"
++                existing.updated_at = now
++            invitation.status = "ACCEPTED"
++            invitation.accepted_by_user_id = user_id
++            invitation.accepted_at = now
++            invitation.updated_at = now
++            db.commit()
++            db.refresh(existing)
++            db.refresh(invitation)
++            return {
++                "membership": self._member(existing),
++                "invitation": self._invitation(invitation),
++            }
++        except IntegrityError as error:
++            db.rollback()
++            raise IdentityConflictError("Não foi possível aceitar o convite.") from error
++        except Exception:
++            db.rollback()
++            raise
++        finally:
++            db.close()
++
++    def accept_invitation_new_user(
++        self,
++        *,
++        invitation_id,
++        email,
++        password_hash,
++        full_name,
++        now,
++    ):
++        db = self.session_factory()
++        try:
++            invitation = (
++                db.query(OrganizationInvitationModel)
++                .filter(OrganizationInvitationModel.invitation_id == invitation_id)
++                .with_for_update()
++                .one_or_none()
++            )
++            if invitation is None or invitation.status != "PENDING" or invitation.expires_at <= now:
++                return None
++            if invitation.email != email:
++                return None
++            if db.query(UserModel).filter(UserModel.email == email).first() is not None:
++                raise IdentityConflictError(
++                    "Email já possui usuário. Aceite o convite estando autenticado."
++                )
++            user = UserModel(
++                user_id=f"usr_{uuid.uuid4().hex}",
++                email=email,
++                password_hash=password_hash,
++                full_name=full_name,
++                status="ACTIVE",
++                email_verified=False,
++                created_at=now,
++                updated_at=now,
++            )
++            db.add(user)
++            db.flush()
++            member = OrganizationMemberModel(
++                member_id=f"mem_{uuid.uuid4().hex}",
++                organization_id=invitation.organization_id,
++                user_id=user.user_id,
++                role=invitation.role,
++                status="ACTIVE",
++                created_at=now,
++                updated_at=now,
++            )
++            db.add(member)
++            invitation.status = "ACCEPTED"
++            invitation.accepted_by_user_id = user.user_id
++            invitation.accepted_at = now
++            invitation.updated_at = now
++            db.commit()
++            db.refresh(user)
++            db.refresh(member)
++            organization = (
++                db.query(OrganizationModel)
++                .filter(OrganizationModel.organization_id == invitation.organization_id)
++                .one()
++            )
++            return {
++                "user": self._user(user),
++                "membership": self._member(member),
++                "organization": self._organization(organization),
++                "invitation": self._invitation(invitation),
++            }
++        except IntegrityError as error:
++            db.rollback()
++            raise IdentityConflictError("Não foi possível criar o usuário convidado.") from error
++        except Exception:
++            db.rollback()
++            raise
++        finally:
++            db.close()
++
++    def get_session_organization(self, session_id):
++        if not self.collaboration_schema_ready():
++            return None
++        db = self.session_factory()
++        try:
++            record = (
++                db.query(SessionOrganizationContextModel)
++                .filter(SessionOrganizationContextModel.session_id == session_id)
++                .one_or_none()
++            )
++            return record.organization_id if record is not None else None
++        finally:
++            db.close()
++
++    def set_session_organization(self, *, session_id, user_id, organization_id, now):
++        if not self.collaboration_schema_ready():
++            return False
++        db = self.session_factory()
++        try:
++            record = (
++                db.query(SessionOrganizationContextModel)
++                .filter(SessionOrganizationContextModel.session_id == session_id)
++                .one_or_none()
++            )
++            if record is None:
++                record = SessionOrganizationContextModel(
++                    session_id=session_id,
++                    user_id=user_id,
++                    organization_id=organization_id,
++                    created_at=now,
++                    updated_at=now,
++                )
++                db.add(record)
++            else:
++                record.user_id = user_id
++                record.organization_id = organization_id
++                record.updated_at = now
++            db.commit()
++            return True
++        except Exception:
+             db.rollback()
+             raise
+         finally:
+
+--- /mnt/data/current_6_13_2/backend/app/schemas/identity_schema.py	2026-08-07 23:07:20.407896182 +0000
++++ /mnt/data/current_6_13_3/backend/app/schemas/identity_schema.py	2026-08-07 23:12:57.385122690 +0000
+@@ -22,3 +22,22 @@
+ class MemberUpdateRequest(BaseModel):
+     role: str | None = Field(default=None, pattern="^(OWNER|ADMIN|MEMBER)$")
+     status: str | None = Field(default=None, pattern="^(ACTIVE|DISABLED)$")
++
++
++class OrganizationSwitchRequest(BaseModel):
++    organization_id: str = Field(min_length=4, max_length=128)
++
++
++class InvitationCreateRequest(BaseModel):
++    email: EmailStr
++    role: str = Field(default="MEMBER", pattern="^(ADMIN|MEMBER)$")
++
++
++class InvitationAcceptNewUserRequest(BaseModel):
++    token: str = Field(min_length=32, max_length=512)
++    full_name: str = Field(min_length=2, max_length=255)
++    password: str = Field(min_length=10, max_length=256)
++
++
++class InvitationAcceptExistingRequest(BaseModel):
++    token: str = Field(min_length=32, max_length=512)
+
+--- /mnt/data/current_6_13_2/backend/app/services/auth_service.py	2026-08-07 23:07:20.408451249 +0000
++++ /mnt/data/current_6_13_3/backend/app/services/auth_service.py	2026-08-07 23:12:50.494562744 +0000
+@@ -39,6 +39,14 @@
+     pass
+ 
+ 
++class CollaborationSchemaUnavailable(RuntimeError):
++    pass
++
++
++class InvalidInvitationError(RuntimeError):
++    pass
++
++
+ PASSWORD_HASHER = PasswordHasher()
+ JWT_ALGORITHM = "HS256"
+ JWT_ISSUER = "ai-commerce-autonomous-os"
+@@ -76,6 +84,14 @@
+     return max(1, min(int(os.getenv("AI_COMMERCE_AUTH_REFRESH_DAYS", "30")), 365))
+ 
+ 
++def _invitation_hours() -> int:
++    return max(1, min(int(os.getenv("SAAS_INVITATION_TTL_HOURS", "72")), 720))
++
++
++def manual_invitation_delivery_enabled() -> bool:
++    return _bool_env("SAAS_INVITATION_MANUAL_DELIVERY_ENABLED", False)
++
++
+ def normalize_email(value: str) -> str:
+     return value.strip().lower()
+ 
+@@ -119,6 +135,14 @@
+                 "Migration 0007_identity_tenancy ainda não está aplicada."
+             )
+ 
++    def _require_collaboration_schema(self):
++        self._require_enabled()
++        ready = getattr(self.repository, "collaboration_schema_ready", lambda: False)()
++        if not ready:
++            raise CollaborationSchemaUnavailable(
++                "Migration 0009_invitations_org_switching ainda não está aplicada."
++            )
++
+     @staticmethod
+     def _public_user(user):
+         return {
+@@ -174,6 +198,14 @@
+             "exp": issued_at + timedelta(seconds=access_seconds),
+         }
+         access_token = jwt.encode(payload, _jwt_secret(), algorithm=JWT_ALGORITHM)
++        set_context = getattr(self.repository, "set_session_organization", None)
++        if callable(set_context):
++            set_context(
++                session_id=session["session_id"],
++                user_id=user["user_id"],
++                organization_id=membership["organization_id"],
++                now=now,
++            )
+         return {
+             "access_token": access_token,
+             "refresh_token": refresh_token,
+@@ -254,8 +286,22 @@
+             raise InvalidSessionError("Refresh token inválido ou expirado.")
+ 
+         user = self.repository.get_user_by_id(session["user_id"])
+-        tenancy = self.repository.get_primary_membership(session["user_id"])
+-        if user is None or user["status"] != "ACTIVE" or tenancy is None:
++        active_org = None
++        get_session_org = getattr(self.repository, "get_session_organization", None)
++        if callable(get_session_org):
++            active_org = get_session_org(session["session_id"])
++        if active_org:
++            tenancy = self.repository.get_membership(session["user_id"], active_org)
++        else:
++            tenancy = self.repository.get_primary_membership(session["user_id"])
++        if (
++            user is None
++            or user["status"] != "ACTIVE"
++            or tenancy is None
++            or tenancy["membership"]["status"] != "ACTIVE"
++            or tenancy["organization"] is None
++            or tenancy["organization"]["status"] != "ACTIVE"
++        ):
+             raise InvalidSessionError("Sessão sem identidade ativa.")
+ 
+         tokens = self._issue_tokens(
+@@ -297,10 +343,15 @@
+             raise InvalidSessionError("Sessão revogada ou expirada.")
+ 
+         user = self.repository.get_user_by_id(payload["sub"])
+-        tenancy = self.repository.get_primary_membership(payload["sub"])
+-        if user is None or tenancy is None:
+-            raise InvalidCredentialsError("Identidade não encontrada.")
+-        if tenancy["organization"]["organization_id"] != payload["org"]:
++        tenancy = self.repository.get_membership(payload["sub"], payload["org"])
++        if (
++            user is None
++            or user["status"] != "ACTIVE"
++            or tenancy is None
++            or tenancy["membership"]["status"] != "ACTIVE"
++            or tenancy["organization"] is None
++            or tenancy["organization"]["status"] != "ACTIVE"
++        ):
+             raise InvalidCredentialsError("Contexto de organização inválido.")
+ 
+         return {
+@@ -310,6 +361,186 @@
+             "session_id": session["session_id"],
+         }
+ 
++    def list_organizations(self, user_id):
++        self._require_enabled()
++        memberships = self.repository.list_user_memberships(user_id)
++        return [
++            {
++                "organization": self._public_organization(item["organization"]),
++                "role": item["membership"]["role"],
++                "status": item["membership"]["status"],
++            }
++            for item in memberships
++            if item["organization"] is not None
++        ]
++
++    def switch_organization(self, *, user_id, session_id, organization_id):
++        self._require_collaboration_schema()
++        user = self.repository.get_user_by_id(user_id)
++        tenancy = self.repository.get_membership(user_id, organization_id)
++        if (
++            user is None
++            or user["status"] != "ACTIVE"
++            or tenancy is None
++            or tenancy["membership"]["status"] != "ACTIVE"
++            or tenancy["organization"] is None
++            or tenancy["organization"]["status"] != "ACTIVE"
++        ):
++            raise InvalidCredentialsError("Organização não disponível para este usuário.")
++        tokens = self._issue_tokens(user, tenancy["membership"], session_id=session_id)
++        return {
++            **tokens,
++            "user": self._public_user(user),
++            "organization": self._public_organization(tenancy["organization"]),
++            "role": tenancy["membership"]["role"],
++        }
++
++    def create_invitation(
++        self,
++        *,
++        organization_id,
++        invited_by_user_id,
++        actor_role,
++        email,
++        role,
++    ):
++        self._require_collaboration_schema()
++        email = normalize_email(email)
++        normalized_role = str(role or "MEMBER").strip().upper()
++        if normalized_role not in {"ADMIN", "MEMBER"}:
++            raise ValueError("Convites permitem apenas ADMIN ou MEMBER.")
++        if str(actor_role).upper() != "OWNER" and normalized_role != "MEMBER":
++            raise PermissionError("Somente OWNER pode convidar ADMIN.")
++
++        existing_user = self.repository.get_user_by_email(email)
++        if existing_user is not None:
++            existing_membership = self.repository.get_membership(
++                existing_user["user_id"], organization_id
++            )
++            if (
++                existing_membership is not None
++                and existing_membership["membership"]["status"] == "ACTIVE"
++            ):
++                raise IdentityConflictError("Usuário já pertence à organização.")
++
++        raw_token = secrets.token_urlsafe(48)
++        now = _utcnow_naive()
++        invitation = self.repository.create_invitation(
++            organization_id=organization_id,
++            email=email,
++            role=normalized_role,
++            token_hash=hash_refresh_token(raw_token),
++            invited_by_user_id=invited_by_user_id,
++            expires_at=now + timedelta(hours=_invitation_hours()),
++            now=now,
++        )
++        public = self._public_invitation(invitation, now=now)
++        public["delivery"] = {
++            "mode": "manual" if manual_invitation_delivery_enabled() else "not_configured",
++            "token": raw_token if manual_invitation_delivery_enabled() else None,
++        }
++        return public
++
++    @staticmethod
++    def _public_invitation(invitation, *, now=None):
++        current = now or _utcnow_naive()
++        effective_status = invitation["status"]
++        if effective_status == "PENDING" and invitation["expires_at"] <= current:
++            effective_status = "EXPIRED"
++        return {
++            "invitation_id": invitation["invitation_id"],
++            "organization_id": invitation["organization_id"],
++            "email": invitation["email"],
++            "role": invitation["role"],
++            "status": effective_status,
++            "expires_at": invitation["expires_at"],
++            "created_at": invitation["created_at"],
++        }
++
++    def list_invitations(self, organization_id):
++        self._require_collaboration_schema()
++        now = _utcnow_naive()
++        return [
++            self._public_invitation(item, now=now)
++            for item in self.repository.list_invitations(organization_id)
++        ]
++
++    def revoke_invitation(self, organization_id, invitation_id):
++        self._require_collaboration_schema()
++        invitation = self.repository.revoke_invitation(
++            organization_id, invitation_id, _utcnow_naive()
++        )
++        if invitation is None:
++            raise KeyError("Convite não encontrado.")
++        return self._public_invitation(invitation)
++
++    def preview_invitation(self, token):
++        self._require_collaboration_schema()
++        now = _utcnow_naive()
++        invitation = self.repository.get_invitation_by_token_hash(hash_refresh_token(token))
++        if invitation is None:
++            raise InvalidInvitationError("Convite inválido.")
++        if invitation["status"] == "PENDING" and invitation["expires_at"] <= now:
++            self.repository.expire_invitation(invitation["invitation_id"], now)
++            invitation["status"] = "EXPIRED"
++        if invitation["status"] != "PENDING":
++            raise InvalidInvitationError(
++                f"Convite indisponível: {invitation['status']}."
++            )
++        organization = self.repository.get_organization(invitation["organization_id"])
++        return {
++            **self._public_invitation(invitation, now=now),
++            "organization": self._public_organization(organization),
++        }
++
++    def accept_invitation_new_user(self, *, token, full_name, password):
++        self._require_collaboration_schema()
++        invitation = self.preview_invitation(token)
++        password_hash = hash_password(password)
++        now = _utcnow_naive()
++        created = self.repository.accept_invitation_new_user(
++            invitation_id=invitation["invitation_id"],
++            email=invitation["email"],
++            password_hash=password_hash,
++            full_name=full_name.strip(),
++            now=now,
++        )
++        if created is None:
++            raise InvalidInvitationError("Convite não está mais disponível.")
++        tokens = self._issue_tokens(created["user"], created["membership"])
++        return {
++            **tokens,
++            "user": self._public_user(created["user"]),
++            "organization": self._public_organization(created["organization"]),
++            "role": created["membership"]["role"],
++        }
++
++    def accept_invitation_existing_user(self, *, token, user_id, session_id):
++        self._require_collaboration_schema()
++        invitation = self.preview_invitation(token)
++        user = self.repository.get_user_by_id(user_id)
++        if user is None or normalize_email(user["email"]) != normalize_email(invitation["email"]):
++            raise InvalidInvitationError("Convite não pertence ao usuário autenticado.")
++        accepted = self.repository.accept_invitation_existing_user(
++            invitation_id=invitation["invitation_id"],
++            user_id=user_id,
++            now=_utcnow_naive(),
++        )
++        if accepted is None:
++            raise InvalidInvitationError("Convite não está mais disponível.")
++        organization = self.repository.get_organization(
++            accepted["membership"]["organization_id"]
++        )
++        tokens = self._issue_tokens(
++            user, accepted["membership"], session_id=session_id
++        )
++        return {
++            **tokens,
++            "user": self._public_user(user),
++            "organization": self._public_organization(organization),
++            "role": accepted["membership"]["role"],
++        }
++
+     def logout(self, session_id):
+         self._require_enabled()
+         self.repository.revoke_session(session_id, _utcnow_naive())
+@@ -373,4 +604,6 @@
+             "AI_COMMERCE_MIGRATION_TARGET", "0006_marketplace_oauth"
+         ),
+         "required_migration": "0007_identity_tenancy",
++        "collaboration_migration": "0009_invitations_org_switching",
++        "manual_invitation_delivery": manual_invitation_delivery_enabled(),
+     }
+
+--- /dev/null	2026-08-07 23:06:28.801122690 +0000
++++ /mnt/data/current_6_13_3/backend/app/services/onboarding_service.py	2026-08-07 23:12:34.749122690 +0000
+@@ -0,0 +1,140 @@
++from __future__ import annotations
++
++import os
++
++from sqlalchemy import inspect
++from sqlalchemy import text
++
++from app.database.connection import engine
++
++
++class OnboardingService:
++    """Read-only onboarding readiness snapshot for one organization."""
++
++    def __init__(self, bind_engine=None):
++        self.engine = bind_engine or engine
++
++    @staticmethod
++    def _bool_env(name: str, default: bool = False) -> bool:
++        raw = os.getenv(name)
++        if raw is None:
++            return default
++        return raw.strip().lower() in {"1", "true", "yes", "on"}
++
++    def snapshot(self, organization_id: str) -> dict:
++        with self.engine.connect() as connection:
++            inspector = inspect(connection)
++            tables = set(inspector.get_table_names())
++
++            active_members = 0
++            if "organization_members" in tables:
++                active_members = int(
++                    connection.execute(
++                        text(
++                            "SELECT COUNT(*) FROM organization_members "
++                            "WHERE organization_id=:organization_id AND status='ACTIVE'"
++                        ),
++                        {"organization_id": organization_id},
++                    ).scalar_one()
++                )
++
++            tenant_schema_ready = False
++            product_count = 0
++            marketplace_account_count = 0
++            if "products" in tables and "marketplace_connector_accounts" in tables:
++                product_columns = {c["name"] for c in inspector.get_columns("products")}
++                marketplace_columns = {
++                    c["name"]
++                    for c in inspector.get_columns("marketplace_connector_accounts")
++                }
++                tenant_schema_ready = (
++                    "organization_id" in product_columns
++                    and "organization_id" in marketplace_columns
++                )
++                if tenant_schema_ready:
++                    product_count = int(
++                        connection.execute(
++                            text(
++                                "SELECT COUNT(*) FROM products "
++                                "WHERE organization_id=:organization_id"
++                            ),
++                            {"organization_id": organization_id},
++                        ).scalar_one()
++                    )
++                    marketplace_account_count = int(
++                        connection.execute(
++                            text(
++                                "SELECT COUNT(*) FROM marketplace_connector_accounts "
++                                "WHERE organization_id=:organization_id"
++                            ),
++                            {"organization_id": organization_id},
++                        ).scalar_one()
++                    )
++
++        steps = [
++            {
++                "key": "account",
++                "status": "COMPLETE",
++                "required": True,
++                "label": "Conta criada",
++            },
++            {
++                "key": "organization",
++                "status": "COMPLETE",
++                "required": True,
++                "label": "Organização ativa",
++            },
++            {
++                "key": "marketplace",
++                "status": (
++                    "BLOCKED_BY_MIGRATION"
++                    if not tenant_schema_ready
++                    else ("COMPLETE" if marketplace_account_count > 0 else "PENDING")
++                ),
++                "required": True,
++                "label": "Conectar primeiro marketplace",
++            },
++            {
++                "key": "product",
++                "status": (
++                    "BLOCKED_BY_MIGRATION"
++                    if not tenant_schema_ready
++                    else ("COMPLETE" if product_count > 0 else "PENDING")
++                ),
++                "required": True,
++                "label": "Preparar primeiro produto",
++            },
++            {
++                "key": "team",
++                "status": "COMPLETE" if active_members > 1 else "OPTIONAL",
++                "required": False,
++                "label": "Convidar equipe",
++            },
++        ]
++
++        if not tenant_schema_ready:
++            next_action = "homologate_tenant_migration_0008"
++        elif marketplace_account_count == 0:
++            next_action = "connect_marketplace"
++        elif product_count == 0:
++            next_action = "prepare_first_product"
++        else:
++            next_action = "run_first_workflow"
++
++        return {
++            "organization_id": organization_id,
++            "tenant_schema_ready": tenant_schema_ready,
++            "active_members": active_members,
++            "marketplace_accounts": marketplace_account_count,
++            "products": product_count,
++            "ugc_automation_enabled": self._bool_env(
++                "UGC_VIDEO_AUTOMATION_ENABLED", False
++            ),
++            "ready_for_first_value": (
++                tenant_schema_ready
++                and marketplace_account_count > 0
++                and product_count > 0
++            ),
++            "next_action": next_action,
++            "steps": steps,
++        }
+
+--- /mnt/data/current_6_13_2/backend/app/tenancy/dependencies.py	2026-08-07 23:07:20.409483480 +0000
++++ /mnt/data/current_6_13_3/backend/app/tenancy/dependencies.py	2026-08-07 23:17:23.412228913 +0000
+@@ -47,7 +47,7 @@
+         "AI_COMMERCE_MIGRATION_TARGET",
+         "0006_marketplace_oauth",
+     ).strip()
+-    if configured_target != TENANT_SCOPE_REVISION:
++    if configured_target not in {TENANT_SCOPE_REVISION, "0009_invitations_org_switching"}:
+         raise HTTPException(
+             status_code=503,
+             detail=(
+
+--- /mnt/data/current_6_13_2/backend/app/tenancy/mixin.py	2026-08-07 23:07:20.401089951 +0000
++++ /mnt/data/current_6_13_3/backend/app/tenancy/mixin.py	2026-08-07 23:17:23.412010150 +0000
+@@ -5,6 +5,7 @@
+ 
+ 
+ TENANT_SCOPE_REVISION = "0008_tenant_scope_columns"
++TENANT_SCOPE_COMPATIBLE_REVISIONS = {TENANT_SCOPE_REVISION, "0009_invitations_org_switching"}
+ 
+ 
+ def tenant_column_mapping_enabled() -> bool:
+@@ -22,7 +23,7 @@
+         "yes",
+         "on",
+     }
+-    return target == TENANT_SCOPE_REVISION or isolation
++    return target in TENANT_SCOPE_COMPATIBLE_REVISIONS or isolation
+ 
+ 
+ class TenantOwnedMixin:
+
+--- /mnt/data/current_6_13_2/backend/app/tenancy/rbac.py	2026-08-07 23:07:20.409331881 +0000
++++ /mnt/data/current_6_13_3/backend/app/tenancy/rbac.py	2026-08-07 23:12:42.779543271 +0000
+@@ -11,6 +11,7 @@
+     ORG_READ = "org.read"
+     MEMBERS_READ = "org.members.read"
+     MEMBERS_MANAGE = "org.members.manage"
++    INVITATIONS_MANAGE = "org.invitations.manage"
+     PRODUCTS_READ = "products.read"
+     PRODUCTS_WRITE = "products.write"
+     MARKETPLACE_READ = "marketplace.read"
+@@ -28,6 +29,7 @@
+         Permission.ORG_READ,
+         Permission.MEMBERS_READ,
+         Permission.MEMBERS_MANAGE,
++        Permission.INVITATIONS_MANAGE,
+         Permission.PRODUCTS_READ,
+         Permission.PRODUCTS_WRITE,
+         Permission.MARKETPLACE_READ,
+@@ -42,6 +44,7 @@
+     "ADMIN": {
+         Permission.ORG_READ,
+         Permission.MEMBERS_READ,
++        Permission.INVITATIONS_MANAGE,
+         Permission.PRODUCTS_READ,
+         Permission.PRODUCTS_WRITE,
+         Permission.MARKETPLACE_READ,
+
+--- /dev/null	2026-08-07 23:06:28.801122690 +0000
++++ /mnt/data/current_6_13_3/backend/tests/test_invitations_onboarding_org_switching.py	2026-08-07 23:17:33.959526000 +0000
+@@ -0,0 +1,255 @@
++import os
++import tempfile
++from pathlib import Path
++import unittest
++
++os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
++
++from sqlalchemy import create_engine
++from sqlalchemy import inspect
++from sqlalchemy import text
++from sqlalchemy.orm import sessionmaker
++
++from app.api.auth import router as auth_router
++from app.database.migration_runner import INVITATIONS_SWITCHING_REVISION
++from app.database.migration_runner import LIVE_CONNECTOR_SECURITY_REVISION
++from app.database.migration_runner import run_database_migrations
++from app.repositories.identity_repository import IdentityRepository
++from app.services.auth_service import AuthService
++from app.services.auth_service import CollaborationSchemaUnavailable
++from app.services.auth_service import InvalidInvitationError
++from app.services.onboarding_service import OnboardingService
++from app.tenancy.mixin import tenant_column_mapping_enabled
++from app.tenancy.rbac import Permission
++from app.tenancy.rbac import role_has_permission
++
++
++class InvitationsOnboardingOrgSwitchingTests(unittest.TestCase):
++    def setUp(self):
++        self.old_env = dict(os.environ)
++        os.environ["SAAS_IDENTITY_ENABLED"] = "true"
++        os.environ["AI_COMMERCE_AUTH_JWT_SECRET"] = "z" * 48
++        os.environ["AI_COMMERCE_MIGRATION_TARGET"] = INVITATIONS_SWITCHING_REVISION
++        os.environ["SAAS_INVITATION_MANUAL_DELIVERY_ENABLED"] = "true"
++        self.tmp = tempfile.TemporaryDirectory()
++        self.engine = create_engine(f"sqlite:///{Path(self.tmp.name) / 'saas.db'}")
++        run_database_migrations(
++            self.engine,
++            target_revision=INVITATIONS_SWITCHING_REVISION,
++        )
++        self.session_factory = sessionmaker(bind=self.engine)
++        self.repository = IdentityRepository(session_factory=self.session_factory)
++        self.service = AuthService(repository=self.repository)
++
++    def tearDown(self):
++        self.engine.dispose()
++        self.tmp.cleanup()
++        os.environ.clear()
++        os.environ.update(self.old_env)
++
++    def _register(self, email, org):
++        return self.service.register(
++            email=email,
++            password="SenhaSegura123!",
++            full_name=email.split("@")[0].title(),
++            organization_name=org,
++        )
++
++    def test_0009_is_explicit_and_strictly_additive(self):
++        tables = set(inspect(self.engine).get_table_names())
++        self.assertIn("organization_invitations", tables)
++        self.assertIn("session_organization_contexts", tables)
++        self.assertIn("marketplace_oauth_sessions", tables)
++        with self.engine.connect() as connection:
++            revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
++        self.assertEqual(revision, INVITATIONS_SWITCHING_REVISION)
++
++        result = run_database_migrations(self.engine, target_revision=LIVE_CONNECTOR_SECURITY_REVISION)
++        self.assertEqual(result["revision"], INVITATIONS_SWITCHING_REVISION)
++        self.assertEqual(result["action"], "database_ahead_of_safe_default")
++
++    def test_invitation_token_is_returned_once_for_manual_delivery_and_only_hash_is_stored(self):
++        owner = self._register("owner@example.com", "Loja Owner")
++        invitation = self.service.create_invitation(
++            organization_id=owner["organization"]["organization_id"],
++            invited_by_user_id=owner["user"]["user_id"],
++            actor_role="OWNER",
++            email="new@example.com",
++            role="ADMIN",
++        )
++        token = invitation["delivery"]["token"]
++        self.assertTrue(token)
++        with self.engine.connect() as connection:
++            stored = connection.execute(
++                text("SELECT token_hash FROM organization_invitations WHERE invitation_id=:id"),
++                {"id": invitation["invitation_id"]},
++            ).scalar_one()
++        self.assertNotEqual(stored, token)
++        self.assertEqual(len(stored), 64)
++
++    def test_new_user_can_accept_invitation_without_creating_parallel_organization(self):
++        owner = self._register("owner@example.com", "Loja Owner")
++        invitation = self.service.create_invitation(
++            organization_id=owner["organization"]["organization_id"],
++            invited_by_user_id=owner["user"]["user_id"],
++            actor_role="OWNER",
++            email="new@example.com",
++            role="ADMIN",
++        )
++        accepted = self.service.accept_invitation_new_user(
++            token=invitation["delivery"]["token"],
++            full_name="Nova Admin",
++            password="SenhaNova123!",
++        )
++        self.assertEqual(accepted["role"], "ADMIN")
++        self.assertEqual(
++            accepted["organization"]["organization_id"],
++            owner["organization"]["organization_id"],
++        )
++        organizations = self.service.list_organizations(accepted["user"]["user_id"])
++        self.assertEqual(len(organizations), 1)
++
++    def test_existing_user_accepts_second_org_and_refresh_preserves_switched_org(self):
++        first = self._register("multi@example.com", "Primeira Loja")
++        second_owner = self._register("owner2@example.com", "Segunda Loja")
++        invitation = self.service.create_invitation(
++            organization_id=second_owner["organization"]["organization_id"],
++            invited_by_user_id=second_owner["user"]["user_id"],
++            actor_role="OWNER",
++            email="multi@example.com",
++            role="MEMBER",
++        )
++        accepted = self.service.accept_invitation_existing_user(
++            token=invitation["delivery"]["token"],
++            user_id=first["user"]["user_id"],
++            session_id=first["session_id"],
++        )
++        self.assertEqual(
++            accepted["organization"]["organization_id"],
++            second_owner["organization"]["organization_id"],
++        )
++        identity = self.service.authenticate_access(accepted["access_token"])
++        self.assertEqual(
++            identity["organization"]["organization_id"],
++            second_owner["organization"]["organization_id"],
++        )
++        refreshed = self.service.refresh(accepted["refresh_token"])
++        self.assertEqual(
++            refreshed["organization"]["organization_id"],
++            second_owner["organization"]["organization_id"],
++        )
++
++        switched_back = self.service.switch_organization(
++            user_id=first["user"]["user_id"],
++            session_id=refreshed["session_id"],
++            organization_id=first["organization"]["organization_id"],
++        )
++        refreshed_back = self.service.refresh(switched_back["refresh_token"])
++        self.assertEqual(
++            refreshed_back["organization"]["organization_id"],
++            first["organization"]["organization_id"],
++        )
++        self.assertEqual(len(self.service.list_organizations(first["user"]["user_id"])), 2)
++
++    def test_admin_can_invite_member_but_not_another_admin(self):
++        owner = self._register("owner@example.com", "Loja")
++        admin_invite = self.service.create_invitation(
++            organization_id=owner["organization"]["organization_id"],
++            invited_by_user_id=owner["user"]["user_id"],
++            actor_role="OWNER",
++            email="admin@example.com",
++            role="ADMIN",
++        )
++        admin = self.service.accept_invitation_new_user(
++            token=admin_invite["delivery"]["token"],
++            full_name="Admin",
++            password="SenhaAdmin123!",
++        )
++        member_invite = self.service.create_invitation(
++            organization_id=owner["organization"]["organization_id"],
++            invited_by_user_id=admin["user"]["user_id"],
++            actor_role="ADMIN",
++            email="member@example.com",
++            role="MEMBER",
++        )
++        self.assertEqual(member_invite["role"], "MEMBER")
++        with self.assertRaises(PermissionError):
++            self.service.create_invitation(
++                organization_id=owner["organization"]["organization_id"],
++                invited_by_user_id=admin["user"]["user_id"],
++                actor_role="ADMIN",
++                email="admin2@example.com",
++                role="ADMIN",
++            )
++        self.assertTrue(role_has_permission("ADMIN", Permission.INVITATIONS_MANAGE))
++
++    def test_revoked_invitation_cannot_be_accepted(self):
++        owner = self._register("owner@example.com", "Loja")
++        invitation = self.service.create_invitation(
++            organization_id=owner["organization"]["organization_id"],
++            invited_by_user_id=owner["user"]["user_id"],
++            actor_role="OWNER",
++            email="revoked@example.com",
++            role="MEMBER",
++        )
++        self.service.revoke_invitation(
++            owner["organization"]["organization_id"],
++            invitation["invitation_id"],
++        )
++        with self.assertRaises(InvalidInvitationError):
++            self.service.accept_invitation_new_user(
++                token=invitation["delivery"]["token"],
++                full_name="Revoked",
++                password="SenhaRevogada123!",
++            )
++
++    def test_onboarding_snapshot_is_read_only_and_truthful(self):
++        owner = self._register("owner@example.com", "Loja")
++        organization_id = owner["organization"]["organization_id"]
++        service = OnboardingService(bind_engine=self.engine)
++        snapshot = service.snapshot(organization_id)
++        self.assertTrue(snapshot["tenant_schema_ready"])
++        self.assertEqual(snapshot["marketplace_accounts"], 0)
++        self.assertEqual(snapshot["products"], 0)
++        self.assertFalse(snapshot["ready_for_first_value"])
++        self.assertEqual(snapshot["next_action"], "connect_marketplace")
++
++    def test_collaboration_endpoints_are_registered(self):
++        paths = {route.path for route in auth_router.routes}
++        expected = {
++            "/organizations",
++            "/organizations/switch",
++            "/auth/invitations/{token}",
++            "/auth/invitations/accept-new-user",
++            "/auth/invitations/accept-existing",
++            "/organizations/current/invitations",
++            "/organizations/current/invitations/{invitation_id}",
++            "/onboarding/status",
++        }
++        self.assertTrue(expected.issubset(paths))
++
++    def test_0009_runtime_keeps_tenant_column_mapping_enabled(self):
++        os.environ["AI_COMMERCE_MIGRATION_TARGET"] = INVITATIONS_SWITCHING_REVISION
++        os.environ["SAAS_TENANT_ISOLATION_ENABLED"] = "false"
++        self.assertTrue(tenant_column_mapping_enabled())
++
++    def test_switching_requires_0009_schema(self):
++        temp = tempfile.TemporaryDirectory()
++        engine = create_engine(f"sqlite:///{Path(temp.name) / 'old.db'}")
++        try:
++            run_database_migrations(engine, target_revision="0008_tenant_scope_columns")
++            repo = IdentityRepository(session_factory=sessionmaker(bind=engine))
++            service = AuthService(repository=repo)
++            with self.assertRaises(CollaborationSchemaUnavailable):
++                service.switch_organization(
++                    user_id="usr_missing",
++                    session_id="ses_missing",
++                    organization_id="org_missing",
++                )
++        finally:
++            engine.dispose()
++            temp.cleanup()
++
++
++if __name__ == "__main__":
++    unittest.main()
+
+--- /dev/null	2026-08-07 23:06:28.801122690 +0000
++++ /mnt/data/current_6_13_3/docs/ETAPA_6_13_3_INVITATIONS_ONBOARDING_ORG_SWITCHING.md	2026-08-07 23:18:44.565765125 +0000
+@@ -0,0 +1,57 @@
++# ETAPA 6.13.3 — Invitations + Onboarding SaaS + Organization Switching
++
++## Objetivo
++Permitir entrada controlada de equipes no SaaS, múltiplas organizações por usuário e troca segura do tenant ativo sem alterar o núcleo de e-commerce.
++
++## Entregas
++- migration aditiva `0009_invitations_org_switching`;
++- convites com token bruto entregue somente no momento da criação e persistência apenas do SHA-256;
++- aceite por usuário novo sem criar organização paralela;
++- aceite por usuário existente e inclusão em segunda organização;
++- listagem de organizações do usuário;
++- troca de organização com rotação de refresh token;
++- contexto de organização persistido por sessão;
++- refresh preserva a organização selecionada;
++- ADMIN pode convidar MEMBER; somente OWNER pode convidar ADMIN;
++- revogação e expiração de convites;
++- onboarding read-only baseado no estado real de marketplace/produtos;
++- compatibilidade do isolamento tenant com targets 0008 e 0009.
++
++## Segurança
++- nenhum token bruto de convite é armazenado;
++- OWNER não pode ser criado por convite;
++- migration 0009 permanece opt-in;
++- safe default do migration runner continua em `0006_marketplace_oauth`;
++- nenhuma tabela comercial é alterada pela 0009;
++- OAuth Mercado Livre não é modificado;
++- manual delivery de convite é desligado por padrão.
++
++## Novos endpoints
++- `GET /organizations`
++- `POST /organizations/switch`
++- `GET /auth/invitations/{token}`
++- `POST /auth/invitations/accept-new-user`
++- `POST /auth/invitations/accept-existing`
++- `POST /organizations/current/invitations`
++- `GET /organizations/current/invitations`
++- `DELETE /organizations/current/invitations/{invitation_id}`
++- `GET /onboarding/status`
++
++## Migration
++`0008_tenant_scope_columns -> 0009_invitations_org_switching`
++
++Cria apenas:
++- `organization_invitations`
++- `session_organization_contexts`
++
++## Feature flags
++- `SAAS_INVITATION_TTL_HOURS=72`
++- `SAAS_INVITATION_MANUAL_DELIVERY_ENABLED=false`
++
++## Evidência local
++- testes focados da etapa: 10/10 PASS;
++- regressão tenancy/RBAC relacionada: PASS;
++- suíte completa: 187 testes, OK;
++- Python compileall: PASS.
++
++Nenhuma evidência deste documento representa aplicação no PostgreSQL real do usuário.

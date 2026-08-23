@@ -1,0 +1,39 @@
+# Continuidade — AI Commerce Autonomous OS SPRINT 220
+
+Continue o projeto a partir da **ETAPA 6.12 — First Live Marketplace Connector + OAuth Lifecycle**.
+
+## Estado validado no pacote
+
+- ETAPA 6.9: Creative Memory + Performance Feedback Loop.
+- ETAPA 6.9.1: Database Baseline & Safe Migrations.
+- ETAPA 6.9.2: Product Persistence + Idempotent Workflow.
+- ETAPA 6.10: Performance Ingestion + Creative Attribution.
+- ETAPA 6.10.1: Stable Retry Payload Hash.
+- ETAPA 6.11: Marketplace Connector Foundation + Automated Sync.
+- Revisão Alembic do pacote: `0005_marketplace_connectors`.
+
+## Banco gerenciado
+
+- `ai_decision_history`
+- `creative_performance_history`
+- `performance_event_registry`
+- `performance_ingestion_history`
+- `products`
+- `publication_execution_history`
+- `publication_queue`
+- `workflow_execution_history`
+- `marketplace_connector_accounts`
+- `marketplace_sync_cursors`
+- `marketplace_sync_runs`
+- `marketplace_sync_dead_letters`
+- `alembic_version`
+
+## Regras obrigatórias
+
+- Não remover tabelas, colunas, índices, módulos ou dados.
+- Não executar downgrade destrutivo.
+- Criar backup antes de qualquer migration PostgreSQL.
+- Encadear novas migrations após `0005_marketplace_connectors`.
+- Preservar endpoints existentes.
+- Conectores reais devem reutilizar Performance Ingestion 6.10.
+- Tokens e segredos nunca podem ser persistidos em settings ou logs.

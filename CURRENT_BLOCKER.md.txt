@@ -1,0 +1,24 @@
+# Current Blocker
+
+## Problema
+
+Auth carregado corretamente, porém login retorna:
+
+503
+Fundação SaaS de identidade está desativada por feature flag.
+
+## Correção pendente
+
+Adicionar:
+
+SAAS_IDENTITY_ENABLED: "true"
+
+no serviço backend do docker-compose.yml.
+
+## Próximo teste
+
+Validar:
+
+POST /auth/login
+
+com usuário real.

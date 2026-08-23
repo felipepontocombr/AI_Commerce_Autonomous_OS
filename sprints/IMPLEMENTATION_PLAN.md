@@ -1,0 +1,1 @@
+Próxima etapa: converter todas as sprints em código executável.

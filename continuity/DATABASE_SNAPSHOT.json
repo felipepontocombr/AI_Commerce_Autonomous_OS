@@ -1,0 +1,22 @@
+﻿{
+    "counts": {
+        "products": 1,
+        "alembic_version": 1,
+        "publication_queue": 11,
+        "ai_decision_history": 10,
+        "marketplace_sync_runs": 3,
+        "marketplace_sync_cursors": 1,
+        "performance_event_registry": 4,
+        "workflow_execution_history": 1,
+        "creative_performance_history": 5,
+        "marketplace_sync_dead_letters": 0,
+        "performance_ingestion_history": 7,
+        "publication_execution_history": 5,
+        "marketplace_connector_accounts": 1
+    },
+    "database": "aicommerce",
+    "table_count": 13,
+    "generated_at": "2026-08-05T20:32:10.850215+00:00",
+    "alembic_version": "0005_marketplace_connectors",
+    "postgres_version": "PostgreSQL 16.14 (Debian 16.14-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"
+}

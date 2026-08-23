@@ -1,0 +1,2233 @@
+{
+  "generated_from": "SQLAlchemy metadata in analyzed source",
+  "mapped_table_count": 12,
+  "additional_database_tables": [
+    "alembic_version"
+  ],
+  "tables": {
+    "ai_decision_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "decision_type",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "decision_data",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "reason",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "workflow_run_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "product_version",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_ai_decision_history_sku",
+          "unique": false,
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "ix_ai_decision_history_workflow_run_id",
+          "unique": false,
+          "columns": [
+            "workflow_run_id"
+          ]
+        },
+        {
+          "name": "ix_ai_decision_history_id",
+          "unique": false,
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "creative_performance_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "marketplace",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "creative_type",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "hook",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "views",
+          "type": "BIGINT",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "clicks",
+          "type": "BIGINT",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "sales",
+          "type": "BIGINT",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "conversion_rate",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0.0)"
+        },
+        {
+          "name": "workflow_run_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "publication_queue_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "publication_execution_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "product_version",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "ingestion_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "external_event_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "metric_mode",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "event_occurred_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "CallableColumnDefault(<function datetime.utcnow at 0x7f200d305da0>)"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_creative_performance_sku_marketplace_created_at",
+          "unique": false,
+          "columns": [
+            "sku",
+            "marketplace",
+            "created_at"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_workflow_run_id",
+          "unique": false,
+          "columns": [
+            "workflow_run_id"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_creative_type",
+          "unique": false,
+          "columns": [
+            "creative_type"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_publication_execution_id",
+          "unique": false,
+          "columns": [
+            "publication_execution_id"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_publication_queue_id",
+          "unique": false,
+          "columns": [
+            "publication_queue_id"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_sku",
+          "unique": false,
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_source",
+          "unique": false,
+          "columns": [
+            "source"
+          ]
+        },
+        {
+          "name": "uq_creative_performance_ingestion_id",
+          "unique": true,
+          "columns": [
+            "ingestion_id"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_created_at",
+          "unique": false,
+          "columns": [
+            "created_at"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_marketplace",
+          "unique": false,
+          "columns": [
+            "marketplace"
+          ]
+        },
+        {
+          "name": "ix_creative_performance_history_external_event_id",
+          "unique": false,
+          "columns": [
+            "external_event_id"
+          ]
+        }
+      ]
+    },
+    "marketplace_connector_accounts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "account_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "marketplace",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "display_name",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "external_account_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "connector_type",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault('mock')"
+        },
+        {
+          "name": "credential_reference",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "settings_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "CallableColumnDefault(<function dict at 0x7f200d349120>)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault('ACTIVE')"
+        },
+        {
+          "name": "sync_enabled",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(True)"
+        },
+        {
+          "name": "sync_interval_minutes",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(60)"
+        },
+        {
+          "name": "rate_limit_requests",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(60)"
+        },
+        {
+          "name": "rate_limit_window_seconds",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(60)"
+        },
+        {
+          "name": "consecutive_failures",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "last_error_code",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "last_error_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "last_sync_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "next_sync_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_marketplace_connector_accounts_external_account_id",
+          "unique": false,
+          "columns": [
+            "external_account_id"
+          ]
+        },
+        {
+          "name": "ix_marketplace_connector_accounts_next_sync_at",
+          "unique": false,
+          "columns": [
+            "next_sync_at"
+          ]
+        },
+        {
+          "name": "ix_marketplace_connector_accounts_due",
+          "unique": false,
+          "columns": [
+            "status",
+            "sync_enabled",
+            "next_sync_at"
+          ]
+        },
+        {
+          "name": "ix_marketplace_connector_accounts_status",
+          "unique": false,
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "uq_marketplace_connector_accounts_account_id",
+          "unique": true,
+          "columns": [
+            "account_id"
+          ]
+        },
+        {
+          "name": "ix_marketplace_connector_accounts_sync_enabled",
+          "unique": false,
+          "columns": [
+            "sync_enabled"
+          ]
+        },
+        {
+          "name": "ix_marketplace_connector_accounts_marketplace",
+          "unique": false,
+          "columns": [
+            "marketplace"
+          ]
+        }
+      ]
+    },
+    "marketplace_sync_cursors": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "account_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "cursor_value",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "cursor_state",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "CallableColumnDefault(<function dict at 0x7f200d34ade0>)"
+        },
+        {
+          "name": "last_event_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "last_snapshot_version",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "last_successful_sync_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "uq_marketplace_sync_cursors_account_id",
+          "unique": true,
+          "columns": [
+            "account_id"
+          ]
+        }
+      ]
+    },
+    "marketplace_sync_dead_letters": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "dead_letter_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "dead_letter_key",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "account_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sync_run_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "marketplace",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "external_event_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "event_payload",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "error_code",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "retry_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault('OPEN')"
+        },
+        {
+          "name": "next_retry_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "resolved_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_marketplace_sync_dead_letters_next_retry_at",
+          "unique": false,
+          "columns": [
+            "next_retry_at"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_dead_letters_due",
+          "unique": false,
+          "columns": [
+            "status",
+            "next_retry_at"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_dead_letters_external_event_id",
+          "unique": false,
+          "columns": [
+            "external_event_id"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_dead_letters_status",
+          "unique": false,
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "uq_marketplace_sync_dead_letters_dead_letter_id",
+          "unique": true,
+          "columns": [
+            "dead_letter_id"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_dead_letters_marketplace",
+          "unique": false,
+          "columns": [
+            "marketplace"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_dead_letters_account_id",
+          "unique": false,
+          "columns": [
+            "account_id"
+          ]
+        },
+        {
+          "name": "uq_marketplace_sync_dead_letters_key",
+          "unique": true,
+          "columns": [
+            "dead_letter_key"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_dead_letters_error_code",
+          "unique": false,
+          "columns": [
+            "error_code"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_dead_letters_sync_run_id",
+          "unique": false,
+          "columns": [
+            "sync_run_id"
+          ]
+        }
+      ]
+    },
+    "marketplace_sync_runs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sync_run_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "account_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "marketplace",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "connector_type",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "trigger_source",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "dry_run",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(False)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "cursor_before",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "cursor_after",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "fetched_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "accepted_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "duplicate_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "rejected_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "request_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "rate_limit_remaining",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "error_code",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "details_json",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "started_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "completed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_marketplace_sync_runs_account_id",
+          "unique": false,
+          "columns": [
+            "account_id"
+          ]
+        },
+        {
+          "name": "uq_marketplace_sync_runs_sync_run_id",
+          "unique": true,
+          "columns": [
+            "sync_run_id"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_runs_status",
+          "unique": false,
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_runs_started_at",
+          "unique": false,
+          "columns": [
+            "started_at"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_runs_account_started",
+          "unique": false,
+          "columns": [
+            "account_id",
+            "started_at"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_runs_trigger_source",
+          "unique": false,
+          "columns": [
+            "trigger_source"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_runs_error_code",
+          "unique": false,
+          "columns": [
+            "error_code"
+          ]
+        },
+        {
+          "name": "ix_marketplace_sync_runs_marketplace",
+          "unique": false,
+          "columns": [
+            "marketplace"
+          ]
+        }
+      ]
+    },
+    "performance_event_registry": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "event_key",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "accepted_payload_hash",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "source_account",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "marketplace",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "external_event_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "accepted_ingestion_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "creative_performance_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "attempt_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(1)"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "last_seen_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "uq_performance_event_registry_ingestion_id",
+          "unique": true,
+          "columns": [
+            "accepted_ingestion_id"
+          ]
+        },
+        {
+          "name": "uq_performance_event_registry_event_key",
+          "unique": true,
+          "columns": [
+            "event_key"
+          ]
+        }
+      ]
+    },
+    "performance_ingestion_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "ingestion_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "event_key",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "payload_hash",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "external_event_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "source_account",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "marketplace",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "metric_mode",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sync_status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "retry_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(0)"
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "workflow_run_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "publication_queue_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "publication_execution_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "product_version",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "creative_performance_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "creative_type",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "hook",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "attribution_key",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "attribution_method",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "attribution_confidence",
+          "type": "FLOAT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "attribution_warnings",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "views",
+          "type": "BIGINT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "clicks",
+          "type": "BIGINT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sales",
+          "type": "BIGINT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "delta_views",
+          "type": "BIGINT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "delta_clicks",
+          "type": "BIGINT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "delta_sales",
+          "type": "BIGINT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "conversion_rate",
+          "type": "FLOAT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "snapshot_version",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "collection_window_start",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "collection_window_end",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "event_occurred_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "received_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "processed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "duplicate_of_ingestion_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "error_code",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "raw_payload",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "metadata_json",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_performance_ingestion_history_marketplace",
+          "unique": false,
+          "columns": [
+            "marketplace"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_event_key",
+          "unique": false,
+          "columns": [
+            "event_key"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_creative_performance_id",
+          "unique": false,
+          "columns": [
+            "creative_performance_id"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_status",
+          "unique": false,
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_attribution_key",
+          "unique": false,
+          "columns": [
+            "attribution_key"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_sync_status",
+          "unique": false,
+          "columns": [
+            "sync_status"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_received_at",
+          "unique": false,
+          "columns": [
+            "received_at"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_sku",
+          "unique": false,
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_payload_hash",
+          "unique": false,
+          "columns": [
+            "payload_hash"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_duplicate_of_ingestion_id",
+          "unique": false,
+          "columns": [
+            "duplicate_of_ingestion_id"
+          ]
+        },
+        {
+          "name": "uq_performance_ingestion_ingestion_id",
+          "unique": true,
+          "columns": [
+            "ingestion_id"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_workflow_run_id",
+          "unique": false,
+          "columns": [
+            "workflow_run_id"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_event_status",
+          "unique": false,
+          "columns": [
+            "event_key",
+            "status"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_external_event_id",
+          "unique": false,
+          "columns": [
+            "external_event_id"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_error_code",
+          "unique": false,
+          "columns": [
+            "error_code"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_attribution_created",
+          "unique": false,
+          "columns": [
+            "attribution_key",
+            "received_at"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_publication_queue_id",
+          "unique": false,
+          "columns": [
+            "publication_queue_id"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_sku_marketplace_created",
+          "unique": false,
+          "columns": [
+            "sku",
+            "marketplace",
+            "received_at"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_source",
+          "unique": false,
+          "columns": [
+            "source"
+          ]
+        },
+        {
+          "name": "ix_performance_ingestion_history_publication_execution_id",
+          "unique": false,
+          "columns": [
+            "publication_execution_id"
+          ]
+        }
+      ]
+    },
+    "products": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "brand",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "cost",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "price",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "stock",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "margin",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "ai_status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault('analyzed')"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault('active')"
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(1)"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "last_workflow_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "uq_products_sku",
+          "unique": true,
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "ix_products_status",
+          "unique": false,
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "ix_products_sku",
+          "unique": false,
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "ix_products_category",
+          "unique": false,
+          "columns": [
+            "category"
+          ]
+        },
+        {
+          "name": "ix_products_updated_at",
+          "unique": false,
+          "columns": [
+            "updated_at"
+          ]
+        }
+      ]
+    },
+    "publication_execution_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "marketplace",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "execution_time",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "workflow_run_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "publication_queue_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "product_version",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "result_json",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_publication_execution_history_sku",
+          "unique": false,
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "ix_publication_execution_history_workflow_run_id",
+          "unique": false,
+          "columns": [
+            "workflow_run_id"
+          ]
+        },
+        {
+          "name": "ix_publication_execution_history_id",
+          "unique": false,
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ix_publication_execution_history_publication_queue_id",
+          "unique": false,
+          "columns": [
+            "publication_queue_id"
+          ]
+        }
+      ]
+    },
+    "publication_queue": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault('scheduled')"
+        },
+        {
+          "name": "priority",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": "ScalarElementColumnDefault(5)"
+        },
+        {
+          "name": "queue_position",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "delay_minutes",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "scheduled_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "workflow_run_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "product_version",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "metadata_json",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "uq_publication_queue_workflow_run_id",
+          "unique": true,
+          "columns": [
+            "workflow_run_id"
+          ]
+        },
+        {
+          "name": "ix_publication_queue_workflow_run_id",
+          "unique": false,
+          "columns": [
+            "workflow_run_id"
+          ]
+        },
+        {
+          "name": "ix_publication_queue_id",
+          "unique": false,
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ix_publication_queue_sku",
+          "unique": false,
+          "columns": [
+            "sku"
+          ]
+        }
+      ]
+    },
+    "workflow_execution_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "run_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "request_hash",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "product_version",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "current_stage",
+          "type": "VARCHAR",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "request_payload",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "result_payload",
+          "type": "JSON",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        },
+        {
+          "name": "completed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "unique": null,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_workflow_execution_history_sku",
+          "unique": false,
+          "columns": [
+            "sku"
+          ]
+        },
+        {
+          "name": "ix_workflow_execution_history_run_id",
+          "unique": false,
+          "columns": [
+            "run_id"
+          ]
+        },
+        {
+          "name": "ix_workflow_execution_history_created_at",
+          "unique": false,
+          "columns": [
+            "created_at"
+          ]
+        },
+        {
+          "name": "uq_workflow_execution_run_id",
+          "unique": true,
+          "columns": [
+            "run_id"
+          ]
+        },
+        {
+          "name": "ix_workflow_execution_history_idempotency_key",
+          "unique": false,
+          "columns": [
+            "idempotency_key"
+          ]
+        },
+        {
+          "name": "ix_workflow_execution_history_status",
+          "unique": false,
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "uq_workflow_execution_idempotency_key",
+          "unique": true,
+          "columns": [
+            "idempotency_key"
+          ]
+        }
+      ]
+    }
+  }
+}

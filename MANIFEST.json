@@ -1,0 +1,50 @@
+{
+  "stage": "6.13.3",
+  "name": "Invitations + Onboarding SaaS + Organization Switching",
+  "base": "6.13.2 + Dropship Autopilot Brain already applied by user",
+  "api_version": "0.1.11",
+  "migration": {
+    "new_revision": "0009_invitations_org_switching",
+    "down_revision": "0008_tenant_scope_columns",
+    "safe_default_remains": "0006_marketplace_oauth",
+    "auto_apply": false,
+    "tables_created": [
+      "organization_invitations",
+      "session_organization_contexts"
+    ],
+    "existing_commerce_tables_modified": false
+  },
+  "tests": {
+    "focused": "10/10 PASS",
+    "full_suite": "187/187 OK",
+    "controlled_exit_code": 0,
+    "compileall": "PASS",
+    "main_import": "PASS"
+  },
+  "preserved": [
+    "Mercado Livre OAuth 6.12.3",
+    "existing commerce tables",
+    "backups",
+    ".env real",
+    ".git",
+    "workers default-off"
+  ],
+  "files": [
+    ".env.example",
+    "backend/alembic/versions/0009_invitations_org_switching.py",
+    "backend/app/api/auth.py",
+    "backend/app/database/migration_runner.py",
+    "backend/app/main.py",
+    "backend/app/models/__init__.py",
+    "backend/app/models/identity.py",
+    "backend/app/repositories/identity_repository.py",
+    "backend/app/schemas/identity_schema.py",
+    "backend/app/services/auth_service.py",
+    "backend/app/services/onboarding_service.py",
+    "backend/app/tenancy/dependencies.py",
+    "backend/app/tenancy/mixin.py",
+    "backend/app/tenancy/rbac.py",
+    "backend/tests/test_invitations_onboarding_org_switching.py",
+    "docs/ETAPA_6_13_3_INVITATIONS_ONBOARDING_ORG_SWITCHING.md"
+  ]
+}

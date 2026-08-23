@@ -1,0 +1,40 @@
+Módulos:
+- Agent Intelligence
+- Knowledge
+- Decision
+- Operations
+- Enterprise OS
+- Workforce
+- Culture
+- Learning
+- Creative Memory
+- Creative Learning
+- Creative Execution
+- Innovation
+- Products
+- Persistent Product Catalog
+- Product Versioning
+- Idempotent Workflow Execution
+- Workflow Execution History
+- Publication Traceability
+- Customer Ecosystem
+- Database Baseline & Safe Migrations
+- Alembic Schema Versioning
+- Performance Ingestion
+- Performance Event Registry
+- Metric Snapshot Versioning
+- Creative Attribution
+- Performance Event Deduplication
+- Cumulative Snapshot Delta Engine
+- Mock Marketplace Collector
+- Marketplace Connector Accounts
+- Runtime Credential References
+- Marketplace Connector Registry
+- Persistent Sync Cursors
+- Marketplace Sync Runs
+- Connector Dry Run
+- Local Rate Limiting
+- Exponential Backoff
+- Sync Dead Letter Queue
+- Marketplace Sync Worker
+- Scheduler Connector Integration

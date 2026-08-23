@@ -1,0 +1,12 @@
+Dependências declaradas em backend/requirements.txt
+Snapshot gerado em: 2026-08-05T02:34:00-03:00
+
+fastapi
+uvicorn
+sqlalchemy
+alembic>=1.18,<2.0
+pydantic
+python-dotenv
+psycopg2-binary
+
+Observação: a maioria das dependências não possui versão fixa. Criar lockfile é uma melhoria pendente e exige teste de compatibilidade.

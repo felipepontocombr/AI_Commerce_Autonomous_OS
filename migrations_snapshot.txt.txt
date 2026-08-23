@@ -1,0 +1,116 @@
+============================================================
+MIGRATIONS SNAPSHOT
+============================================================
+
+Projeto:
+AI_COMMERCE_AUTONOMOUS_OS_SPRINT_220
+
+Data:
+2026-08-10
+
+
+Comandos utilizados para gerar este snapshot:
+
+find backend -type f | grep migration
+
+ou
+
+find . -path "*migration*" -type f
+
+
+============================================================
+
+ESTADO IDENTIFICADO
+
+Banco utilizado:
+
+PostgreSQL 16
+
+
+Serviço:
+
+database
+
+
+Banco:
+
+aicommerce
+
+
+Porta:
+
+5433 -> 5432
+
+
+------------------------------------------------------------
+
+MIGRATIONS / SCHEMA
+
+Status:
+
+A confirmar via árvore real do projeto.
+
+
+Último contexto conhecido:
+
+- Banco PostgreSQL ativo
+- Container database saudável
+- Backend conectado ao banco
+- Fundação SaaS Identity em evolução
+
+
+------------------------------------------------------------
+
+ÁREAS COM ALTERAÇÕES RECENTES
+
+
+IDENTITY / AUTH
+
+Componentes envolvidos:
+
+backend/app/api/auth.py
+
+backend/app/services/auth_service.py
+
+backend/app/repositories/identity_repository.py
+
+
+Alterações recentes:
+
+- Login bloqueado por excesso de tentativas
+- Criação de LoginBlockedError
+- Mapeamento HTTP 429
+- Integração IdentityRepository no AuthService
+
+
+------------------------------------------------------------
+
+PENDÊNCIAS IDENTIFICADAS
+
+
+1.
+
+Validar migrations relacionadas ao módulo Identity.
+
+
+2.
+
+Confirmar criação das tabelas:
+
+- usuários
+- organizações
+- membros
+- sessões
+- permissões
+
+
+3.
+
+Validar execução automática das migrations no ambiente Docker.
+
+
+============================================================
+
+FIM DO SNAPSHOT
+
+============================================================

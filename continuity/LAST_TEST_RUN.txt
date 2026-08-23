@@ -1,0 +1,15 @@
+Última suíte completa comprovada no ambiente aplicado
+
+Comando:
+docker compose -f "$composeFile" exec -T backend python -m unittest discover -s tests -p "test_*.py" -v
+
+Resultado:
+Ran 30 tests in 7.347s
+OK
+Código final: 0
+
+Teste crítico incluído:
+test_duplicate_connector_snapshot_keeps_stable_payload_hash ... ok
+
+Warnings não bloqueantes:
+Uso de datetime.utcnow() em repositórios e serviço de workflow gera DeprecationWarning no Python 3.12. A correção deve ocorrer em etapa separada com testes.
